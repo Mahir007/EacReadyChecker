@@ -59,6 +59,16 @@ EOF
 ShadowStrength=40
 EOF
     fi
+    # Installs the app's desktop file and icon for the session, as a package does, so KWin draws
+    # the title bar's icon from the icon theme. Otherwise it draws the pixmap Qt sends, and Qt up
+    # to 6.12.1 sends it with straight alpha where KWin reads premultiplied (QTBUG-152458), which
+    # leaves coloured specks around its edges.
+    id=io.github.Mahir007.EacReadyChecker
+    mkdir -p "$config/share/applications" "$config/share/icons/hicolor/scalable/apps"
+    cp "$repo/packaging/$id.desktop" "$config/share/applications/"
+    cp "$repo/packaging/icons/$id.svg" "$config/share/icons/hicolor/scalable/apps/"
+    export XDG_DATA_DIRS=$config/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}
+
     export XDG_CURRENT_DESKTOP=KDE KDE_FULL_SESSION=true KDE_SESSION_VERSION=6 QT_QPA_PLATFORM=wayland
     export KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1 KWIN_WAYLAND_NO_PERMISSION_CHECKS=1
     unset DISPLAY QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE
