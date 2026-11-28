@@ -44,20 +44,16 @@
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/61821adfa7654e4013150dd9cf431792330eec1d/docs/screenshots/not-ready.png</image>
-      <caption>A machine that isn't ready, with the failing requirement opened</caption>
-    </screenshot>
-    <screenshot>
-      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/61821adfa7654e4013150dd9cf431792330eec1d/docs/screenshots/ready.png</image>
+      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/1e34e3aa096ed3a387c4528b764db4d3be74439d/docs/screenshots/ready.png</image>
       <caption>A machine that meets every requirement</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/61821adfa7654e4013150dd9cf431792330eec1d/docs/screenshots/needs-admin.png</image>
+      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/1e34e3aa096ed3a387c4528b764db4d3be74439d/docs/screenshots/needs-admin.png</image>
       <caption>Before admin access, the checks that need it are marked</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/61821adfa7654e4013150dd9cf431792330eec1d/docs/screenshots/not-ready-dark.png</image>
-      <caption>The same machine that isn't ready, in a dark colour scheme</caption>
+      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/1e34e3aa096ed3a387c4528b764db4d3be74439d/docs/screenshots/not-ready.png</image>
+      <caption>A machine that isn't ready, with the failing requirement opened</caption>
     </screenshot>
   </screenshots>
 
