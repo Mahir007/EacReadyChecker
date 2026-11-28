@@ -15,8 +15,8 @@ Checks whether a Linux machine meets the
 &nbsp;
 [![Get it as a Flatpak](docs/assets/flatpak-badge.svg)](https://github.com/Mahir007/EacReadyChecker/releases/latest)
 
-<img src="docs/screenshots/needs-admin.png" width="390" alt="EACheck in light mode on Plasma: Incomplete, with three checks that need admin access">
-<img src="docs/screenshots/ready-dark.png" width="390" alt="EACheck in dark mode on Plasma: Ready for EAC Linux v2">
+<img src="docs/screenshots/readme/needs-admin.png" width="390" alt="EACheck in light mode on Plasma: Incomplete, with three checks that need admin access">
+<img src="docs/screenshots/readme/ready-dark.png" width="390" alt="EACheck in dark mode on Plasma: Ready for EAC Linux v2">
 
 </div>
 

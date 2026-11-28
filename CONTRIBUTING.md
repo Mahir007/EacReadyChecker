@@ -208,16 +208,19 @@ after an entry, so change them to the release after the new one. The script need
 
 ## Updating the screenshots
 
-The README and the metainfo use the screenshots in `docs/screenshots`. To take them again after a UI
-change:
+The metainfo uses the screenshots in `docs/screenshots`, and the README those in
+`docs/screenshots/readme`. To take them again after a UI change:
 
 ```sh
 tools/take-screenshots.sh build
 ```
 
-The script runs the window on fixtures in a KWin session on Xvfb with Plasma's default settings, so
-it needs no desktop or GPU. It lists the packages it needs at the top. The metainfo links to the
-images at a commit, so after committing new ones, update that commit in its screenshot URLs.
+The script runs the window on fixtures in a headless KWin Wayland session. The metainfo's are taken
+with Plasma's default settings, as Flathub asks, and the README's with the Darkly style and window
+decoration and the Breeze Chameleon icons. The script needs no desktop or GPU, but KWin needs a DRM
+render node; without a GPU, the vgem kernel module provides one. The script lists what it needs at
+the top. The metainfo links to the images at a commit, so after committing new ones, update that
+commit in its screenshot URLs.
 
 ## CI and releases
 

@@ -45,7 +45,8 @@ int main(int argc, char **argv)
     }
 
     QFile pipeIn;
-    pipeIn.open(fds[0], QIODevice::ReadOnly, QFile::AutoCloseHandle);
+    if (!pipeIn.open(fds[0], QIODevice::ReadOnly, QFile::AutoCloseHandle))
+        return 1;
     const QByteArray data = pipeIn.readAll();
     const QVariantMap m = reply.value();
     const QImage image(reinterpret_cast<const uchar *>(data.constData()),
