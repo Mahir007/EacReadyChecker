@@ -236,7 +236,7 @@ alpha and beta builds use `Debug` and keep their debug info. Release candidates 
 | `test (Debian)` | The tests on the latest Debian, with the apt packages above. |
 | `test (Homebrew)` | The tests on Ubuntu with Homebrew's Qt and compiler, installed with the brew command above. |
 | `test (minimum)` | The tests with the oldest versions the build accepts: Qt 6.5.0 from qt.io and CMake 3.22, on AlmaLinux 9 with GCC 11 and glibc 2.34. |
-| `build`, `check` | Builds the Flatpak bundle in Flathub's KDE container, installs it on Ubuntu and checks its version. |
+| `build-flatpak`, `check-flatpak` | Builds the Flatpak bundle in Flathub's KDE container, installs it on Ubuntu and checks its version. |
 | `build-appimage`, `check-appimage` | Builds the AppImage on AlmaLinux 9, runs it on Ubuntu and opens its window in Weston with GNOME's settings. |
 
 To release, push an annotated tag: `v1.2.0`, or `v1.2.0-alpha.1`, `-beta.1` or `-rc.1` for a
@@ -260,7 +260,7 @@ Conventional Commits type.
 | What | Where | When |
 | --- | --- | --- |
 | Qt patch releases | `samePrivateApi`, see [Adding a Qt release](#adding-a-qt-release). | When Qt publishes one. aqtinstall can install a release before qt.io's download pages list it. |
-| The KDE runtime | `runtime-version` in the Flatpak manifest, and the `kde-6.x` container image and cache keys of the `build` job. | When Flathub publishes a new branch and Flathub's `flatpak-github-actions` has an image for it. |
+| The KDE runtime | `runtime-version` in the Flatpak manifest, and the `kde-6.x` container image and cache keys of the `build-flatpak` job. | When Flathub publishes a new branch and Flathub's `flatpak-github-actions` has an image for it. |
 | The AppImage's Qt | `QT_VERSION` in the `build-appimage` job, and the [AppImage](#appimage) commands. | With the KDE runtime. The AppImage bundles the Qt the Flatpak runs. |
 | QAdwaitaDecorations | `third_party/qadwaitadecorations`, at the commit named in `third_party/CMakeLists.txt`. | When upstream changes. Copy it unchanged, since our own changes go in `src/decoration`. Then run `compare-qt-releases.py` again on every release in `samePrivateApi`, since the private API it uses can change. |
 | Pinned tools | actionlint, shellcheck, ruff, clang-format and aqtinstall in `ci.yml`, the AppImage runtime and appimagetool in `build-appimage.sh`, and the actions' major versions. | Before a release. |
