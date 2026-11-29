@@ -353,23 +353,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # A dev build is 0.0.0-dev+<commit>, and a pre-release has the commit too. Dev, alpha and beta
-      # builds use the fast build profile, release candidates and releases the release profile.
       - name: Version
         id: version
         env:
-          VERSION: ${{ inputs.version }}
+          INPUT: ${{ inputs.version }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          version=${VERSION:-0.0.0-dev}
-          case $version in *-*) version=$version+${GITHUB_SHA::7} ;; esac
-          case $version in *-dev+* | *-alpha.* | *-beta.*) build_type=Debug ;; *) build_type=Release ;; esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          {
-            echo "VERSION=$version"
-            echo "BUILD_TYPE=$build_type"
-            echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)"
-          } >> "$GITHUB_ENV"
+          .github/scripts/version.sh "$INPUT" > "$RUNNER_TEMP/version.env"
+          cat "$RUNNER_TEMP/version.env" >> "$GITHUB_ENV"
+          sed -n 's/^VERSION=/version=/p' "$RUNNER_TEMP/version.env" >> "$GITHUB_OUTPUT"
       - name: Restore the build cache
         uses: actions/cache/restore@v6
         with:
@@ -430,11 +422,7 @@ jobs:
             "$RUNNER_TEMP/repo" "dist/$bundle" "$APP_ID" stable
           python3 .github/scripts/fix-bundle-time.py "dist/$bundle"
           (cd dist && sha256sum "$bundle" > "$bundle.sha256")
-          {
-            echo '| Archive | Size | SHA-256 |'
-            echo '| --- | --- | --- |'
-            echo "| $bundle | $(numfmt --to=iec-i --suffix=B "$(stat -c %s "dist/$bundle")") | \`$(cut -d' ' -f1 "dist/$bundle.sha256")\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          .github/scripts/summary.sh "dist/$bundle" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: release-flatpak
@@ -482,21 +470,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      # As in the build job. build-in-container.sh passes VERSION and BUILD_TYPE on.
+      # build-in-container.sh passes VERSION and BUILD_TYPE on.
       - name: Version
         id: version
         env:
-          VERSION: ${{ inputs.version }}
+          INPUT: ${{ inputs.version }}
         run: |
-          version=${VERSION:-0.0.0-dev}
-          case $version in *-*) version=$version+${GITHUB_SHA::7} ;; esac
-          case $version in *-dev+* | *-alpha.* | *-beta.*) build_type=Debug ;; *) build_type=Release ;; esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          {
-            echo "VERSION=$version"
-            echo "BUILD_TYPE=$build_type"
-            echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)"
-          } >> "$GITHUB_ENV"
+          .github/scripts/version.sh "$INPUT" > "$RUNNER_TEMP/version.env"
+          cat "$RUNNER_TEMP/version.env" >> "$GITHUB_ENV"
+          sed -n 's/^VERSION=/version=/p' "$RUNNER_TEMP/version.env" >> "$GITHUB_OUTPUT"
       - name: Cache Qt
         id: cache-qt
         uses: actions/cache@v6
@@ -541,11 +523,7 @@ jobs:
           packaging/appimage/build-in-container.sh ~/qt/"$QT_VERSION"/gcc_64 dist
           # The container writes as root.
           sudo chown -R "$(id -u):$(id -g)" ~/.cache dist
-          {
-            echo '| Archive | Size | SHA-256 |'
-            echo '| --- | --- | --- |'
-            echo "| $appimage | $(numfmt --to=iec-i --suffix=B "$(stat -c %s "dist/$appimage")") | \`$(cut -d' ' -f1 "dist/$appimage.sha256")\` |"
-          } >> "$GITHUB_STEP_SUMMARY"
+          .github/scripts/summary.sh "dist/$appimage" >> "$GITHUB_STEP_SUMMARY"
       - name: Save the package cache
         if: github.ref == 'refs/heads/main' && steps.restore-packages.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
