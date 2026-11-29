@@ -339,7 +339,7 @@ jobs:
   # The Flatpak, built in the KDE SDK the manifest names. The bundle is the same file for the same
   # commit: the build and the OSTree commit use the commit's time, and so does the bundle's own
   # timestamp, which fix-bundle-time.py sets.
-  build:
+  build-flatpak:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -432,8 +432,8 @@ jobs:
 
   # Installs the bundle on a stock system, the way a user would, so the KDE runtime comes from
   # Flathub through the bundle's runtime repo. The build container already has it.
-  check:
-    needs: build
+  check-flatpak:
+    needs: build-flatpak
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -446,7 +446,7 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends flatpak dbus-daemon
       - name: Check the bundle
         env:
-          VERSION: ${{ needs.build.outputs.version }}
+          VERSION: ${{ needs.build-flatpak.outputs.version }}
         run: |
           sha256sum -c ./*.flatpak.sha256
           flatpak install --user -y --noninteractive ./*.flatpak
