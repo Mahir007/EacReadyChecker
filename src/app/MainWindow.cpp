@@ -189,6 +189,16 @@ MainWindow::MainWindow(const HostAccess &host, QWidget *parent)
 
     // Start with the list focused, so About doesn't show a focus frame.
     m_scroll->setFocus();
+    // Tab follows the layout: the message's button above the list, the list and its arrows, then
+    // the footer from left to right. Qt's own order is the one the widgets were made in.
+    QList<QWidget *> tabOrder{m_runFull, m_scroll};
+    for (const CheckRow *row : std::as_const(m_rows)) {
+        tabOrder.append(row->expander());
+    }
+    tabOrder.append({m_about, m_copy});
+    for (qsizetype i = 1; i < tabOrder.size(); ++i) {
+        setTabOrder(tabOrder[i - 1], tabOrder[i]);
+    }
 
     connect(m_runner, &CheckRunner::started, this, &MainWindow::onStarted);
     connect(m_runner, &CheckRunner::finished, this, &MainWindow::onFinished);

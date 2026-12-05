@@ -26,6 +26,8 @@ public:
 
     void setPending();
     void setResult(const CheckResult &result);
+    // The arrow, the only part of the row that Tab reaches.
+    QWidget *expander() const;
 
 Q_SIGNALS:
     // The row's sub-checks were shown or hidden, so the list around it needs laying out again.

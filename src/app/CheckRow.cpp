@@ -254,6 +254,11 @@ void CheckRow::setPending()
     updateIcons();
 }
 
+QWidget *CheckRow::expander() const
+{
+    return m_expander;
+}
+
 void CheckRow::clearSubChecks()
 {
     while (QLayoutItem *item = m_subLayout->takeAt(0)) {

@@ -73,6 +73,23 @@ private:
 
     static Revealer *messageReveal(const QWidget &window) { return qobject_cast<Revealer *>(window.findChild<MessageBar *>()->parentWidget()->parentWidget()); }
 
+    // The widget with the focus: "list", "arrow <row>" or a button's text.
+    static QString focusName(const QWidget &window)
+    {
+        const QWidget *focus = QApplication::focusWidget();
+        if (focus == window.findChild<QScrollArea *>()) {
+            return u"list"_s;
+        }
+        const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
+        for (qsizetype i = 0; i < rows.size(); ++i) {
+            if (rows[i]->expander() == focus) {
+                return u"arrow %1"_s.arg(i);
+            }
+        }
+        const auto *pushButton = qobject_cast<const QPushButton *>(focus);
+        return pushButton ? pushButton->text() : u"other"_s;
+    }
+
     static void screenshot(QWidget &window, const QString &name)
     {
         const QString dir = qEnvironmentVariable("EACHECK_SCREENSHOT_DIR");
@@ -219,6 +236,33 @@ private Q_SLOTS:
         QVERIFY(about->text().contains(u"EAC performs its own verification"_s));
         screenshot(*about, u"about"_s);
         about->close();
+    }
+
+    void tabOrder()
+    {
+        // Down the window, then along the footer from left to right, then round again.
+        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
+        window.show();
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        window.runChecks(false);
+        QTRY_VERIFY(finished(window));
+
+        QStringList expected{u"Run Full Check"_s, u"list"_s};
+        const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
+        for (qsizetype i = 0; i < rows.size(); ++i) {
+            if (rows[i]->expander()->isVisible()) {
+                expected.append(u"arrow %1"_s.arg(i));
+            }
+        }
+        expected.append({u"About"_s, u"Copy Report"_s, u"Run Full Check"_s});
+        window.findChild<MessageBar *>()->button()->setFocus(Qt::TabFocusReason);
+        QStringList visited{focusName(window)};
+        while (visited.size() < expected.size()) {
+            QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+            visited.append(focusName(window));
+        }
+        QCOMPARE(visited, expected);
     }
 
     void menuBar()
