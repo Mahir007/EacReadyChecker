@@ -36,6 +36,7 @@
 #include <QStandardPaths>
 #include <QStyle>
 #include <QTest>
+#include <QTimer>
 #include <QToolButton>
 #include <QToolTip>
 #include <QVariantAnimation>
@@ -63,15 +64,18 @@ private:
         return nullptr;
     }
 
-    // A run has finished when Copy Report is enabled again. Found by its menu, since it may say
-    // "Copied".
-    static bool finished(const QWidget &window)
+    // Copy Report, found by its menu, since it may say "Copied".
+    static QToolButton *copyButton(const QWidget &window)
     {
-        const auto buttons = window.findChildren<QPushButton *>();
-        return std::any_of(buttons.begin(), buttons.end(), [](const QPushButton *b) {
-            return b->menu() && b->isEnabled();
+        const auto buttons = window.findChildren<QToolButton *>();
+        const auto copy = std::find_if(buttons.begin(), buttons.end(), [](const QToolButton *b) {
+            return b->menu();
         });
+        return copy == buttons.end() ? nullptr : *copy;
     }
+
+    // A run has finished when Copy Report is enabled again.
+    static bool finished(const QWidget &window) { return copyButton(window)->isEnabled(); }
 
     static QString message(const QWidget &window) { return window.findChild<MessageBar *>()->findChild<QLabel *>()->text(); }
 
@@ -90,8 +94,8 @@ private:
                 return u"row %1"_s.arg(i);
             }
         }
-        const auto *pushButton = qobject_cast<const QPushButton *>(focus);
-        return pushButton ? pushButton->text() : u"other"_s;
+        const auto *button = qobject_cast<const QAbstractButton *>(focus);
+        return button ? button->text() : u"other"_s;
     }
 
     // The tooltip on show, a widget of Qt's own.
@@ -227,19 +231,35 @@ private Q_SLOTS:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         window.runChecks(false);
-        QPushButton *copy = button(window, u"Copy Report"_s);
+        QToolButton *copy = copyButton(window);
         QTRY_VERIFY(copy->isEnabled());
+        QCOMPARE(copy->text(), u"Copy Report"_s);
+        // As tall as About beside it.
+        QCOMPARE(copy->height(), button(window, u"About"_s)->height());
 
+        // A click copies the text. The menu also has JSON.
         const int width = copy->width();
-        const auto actions = copy->menu()->actions();
-        QCOMPARE(actions.size(), 2);
-        actions[0]->trigger(); // as text
+        QGuiApplication::clipboard()->clear();
+        copy->click();
         QVERIFY(QGuiApplication::clipboard()->text().startsWith(u"EACheck "_s));
         QCOMPARE(copy->text(), u"Copied"_s);
         QCOMPARE(copy->width(), width);
+        const auto actions = copy->menu()->actions();
+        QCOMPARE(actions.size(), 2);
         actions[1]->trigger(); // as JSON
         QCOMPARE(QJsonDocument::fromJson(QGuiApplication::clipboard()->text().toUtf8()).object().value(u"checks"_s).toArray().size(), 8);
+        actions[0]->trigger(); // as text
+        QVERIFY(QGuiApplication::clipboard()->text().startsWith(u"EACheck "_s));
         QTRY_COMPARE(copy->text(), u"Copy Report"_s);
+
+        // Down opens the menu from the keyboard.
+        copy->setFocus(Qt::TabFocusReason);
+        QTimer::singleShot(0, copy->menu(), [copy] {
+            QVERIFY(copy->menu()->isVisible());
+            copy->menu()->close();
+        });
+        QTest::keyClick(copy, Qt::Key_Down);
+        QVERIFY(!copy->menu()->isVisible());
 
         button(window, u"About"_s)->click();
         auto *about = window.findChild<QMessageBox *>();
@@ -289,7 +309,7 @@ private Q_SLOTS:
         const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
         QPushButton *runFull = window.findChild<MessageBar *>()->button();
 
-        button(window, u"Copy Report"_s)->setFocus(Qt::TabFocusReason);
+        copyButton(window)->setFocus(Qt::TabFocusReason);
         QTest::keyClick(&window, Qt::Key_F5);
         QCOMPARE(focusName(window), u"list"_s);
         QTRY_VERIFY(finished(window));
@@ -320,8 +340,8 @@ private Q_SLOTS:
         const QLabel *subDetail = rows[4]->findChildren<QLabel *>().constLast();
 
         // The arrows are drawn, but only the rows take the focus.
-        for (const QToolButton *arrow : window.findChildren<QToolButton *>()) {
-            QCOMPARE(arrow->focusPolicy(), Qt::NoFocus);
+        for (const CheckRow *r : rows) {
+            QCOMPARE(r->findChild<QToolButton *>()->focusPolicy(), Qt::NoFocus);
         }
 
         // Space and Enter toggle a row with sub-checks. A row without them doesn't take the key.
@@ -549,7 +569,7 @@ private Q_SLOTS:
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         window.runChecks(false);
-        QPushButton *copy = button(window, u"Copy Report"_s);
+        QToolButton *copy = copyButton(window);
         QTRY_VERIFY(finished(window));
         screenshot(window, u"mainwindow-dark"_s);
         QCOMPARE(QIcon::fallbackThemeName(), u"breeze-dark"_s);
@@ -895,8 +915,8 @@ private Q_SLOTS:
         QVERIFY(!row->findChildren<QLabel *>().constLast()->isVisible());
 
         // "Copied" fades in over the button as it was, and back.
-        QPushButton *copy = button(window, u"Copy Report"_s);
-        copy->menu()->actions().constFirst()->trigger();
+        QToolButton *copy = copyButton(window);
+        copy->click();
         QCOMPARE(copy->text(), u"Copied"_s);
         QVERIFY(copy->findChild<QWidget *>(u"eacheck-cross-fade"_s));
         QTRY_VERIFY(!copy->findChild<QWidget *>(u"eacheck-cross-fade"_s));

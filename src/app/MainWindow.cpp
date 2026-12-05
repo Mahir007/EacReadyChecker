@@ -18,6 +18,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QJsonDocument>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QMenu>
 #include <QMenuBar>
@@ -28,6 +29,7 @@
 #include <QScrollBar>
 #include <QStyle>
 #include <QTimer>
+#include <QToolButton>
 #include <QVBoxLayout>
 
 #include <algorithm>
@@ -58,6 +60,31 @@ QWidget *separator(QWidget *parent)
 {
     return new Separator(parent);
 }
+
+// A button with an arrow beside it that opens its menu. Down opens it from the keyboard too.
+class SplitButton : public QToolButton
+{
+public:
+    SplitButton(const QString &text, QWidget *parent)
+        : QToolButton(parent)
+    {
+        setText(text);
+        setPopupMode(MenuButtonPopup);
+        setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        // As tall as the push buttons beside it, which are taller than a tool button.
+        setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+    }
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override
+    {
+        if (event->key() == Qt::Key_Down && menu()) {
+            showMenu();
+            return;
+        }
+        QToolButton::keyPressEvent(event);
+    }
+};
 
 // Qt colours links from the app's palette when it parses the text. So they'd miss the window's own
 // colours, which have the accent in light, and keep the old colour after a
@@ -102,7 +129,7 @@ MainWindow::MainWindow(const HostAccess &host, QWidget *parent)
     , m_messageBox(new QWidget)
     , m_messageReveal(new Revealer(m_messageBox, this))
     , m_runFull(m_message->button())
-    , m_copy(new QPushButton(u"Copy Report"_s, this))
+    , m_copy(new SplitButton(u"Copy Report"_s, this))
     , m_about(new QPushButton(u"About"_s, this))
     , m_list(new QWidget)
     , m_footer(new QWidget(this))
@@ -150,6 +177,10 @@ MainWindow::MainWindow(const HostAccess &host, QWidget *parent)
         runChecks(true);
     });
 
+    // A click copies the text, which is what's usually wanted. The arrow also offers JSON.
+    connect(m_copy, &QToolButton::clicked, this, [this] {
+        copyReport(false);
+    });
     auto *copyMenu = new QMenu(m_copy);
     copyMenu->addAction(u"Copy as Text"_s, this, [this] {
         copyReport(false);

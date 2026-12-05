@@ -13,6 +13,7 @@ class QMenuBar;
 class QPushButton;
 class QScrollArea;
 class QTimer;
+class QToolButton;
 class SummaryBanner;
 
 class MainWindow : public QWidget
@@ -48,7 +49,7 @@ private:
     QWidget *m_messageBox;
     Revealer *m_messageReveal;
     QPushButton *m_runFull; // the message's button
-    QPushButton *m_copy;
+    QToolButton *m_copy;
     QPushButton *m_about;
     QMenuBar *m_menuBar = nullptr;
     QAction *m_runAgainAction = nullptr;
