@@ -39,80 +39,70 @@ jobs:
       - name: clang-format
         run: git ls-files -z '*.cpp' '*.h' | xargs -0 pipx run --spec clang-format==23.1.5 clang-format --dry-run --Werror
 
-  # The latest Debian release, with the apt packages from CONTRIBUTING.md.
+  # The latest Debian release, in a VM, with the apt packages from CONTRIBUTING.md.
   test-debian:
     name: test (Debian)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    container: debian:latest
+    timeout-minutes: 45
     env:
-      # dbus-daemon gives the colour scheme and motion tests a private session bus, and the checkout
-      # needs ca-certificates, which git only recommends. python3 runs the release notes tests, and
-      # mold is the fast profile's linker.
+      # dbus-daemon gives the colour scheme and motion tests a private session bus. python3 runs the
+      # release notes tests, and mold is the fast profile's linker.
       PACKAGES: >-
         g++ git cmake ninja-build qt6-base-dev qt6-wayland qt6-svg-plugins breeze-icon-theme appstream desktop-file-utils
         qt6-base-private-dev qt6-wayland-private-dev qt6-svg-dev
-        dbus-daemon ca-certificates ccache python3 mold
+        dbus-daemon ccache python3 mold
+      # In the workspace, which the VM steps copy in before they run and back afterwards.
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 500M
     steps:
-      # A new package cache each week, for each Debian release, and when the package list changes.
-      # Each one starts from the last, so only updated packages are downloaded.
-      - name: Cache keys
-        id: packages
-        run: |
-          . /etc/os-release
-          echo "prefix=packages-debian$VERSION_ID-" >> "$GITHUB_OUTPUT"
-          echo "key=packages-debian$VERSION_ID-$(echo "$PACKAGES" | sha256sum | cut -c1-8)-$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-          echo "CCACHE_DIR=$HOME/.ccache" >> "$GITHUB_ENV"
-      - name: Restore the package cache
-        id: restore-packages
-        uses: actions/cache/restore@v6
-        with:
-          path: /var/cache/apt/archives/*.deb
-          key: ${{ steps.packages.outputs.key }}
-          restore-keys: ${{ steps.packages.outputs.prefix }}
-      # The image deletes downloaded packages after each install.
-      - name: Install packages
-        shell: bash
-        run: |
-          rm -f /etc/apt/apt.conf.d/docker-clean
-          apt-get update
-          read -ra packages <<< "$PACKAGES"
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "${packages[@]}"
-      # Drops the versions that are no longer installed, so the cache doesn't grow.
-      - name: Prune the package cache
-        if: github.ref == 'refs/heads/main' && steps.restore-packages.outputs.cache-hit != 'true'
-        run: apt-get autoclean
-      - name: Save the package cache
-        if: github.ref == 'refs/heads/main' && steps.restore-packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: /var/cache/apt/archives/*.deb
-          key: ${{ steps.packages.outputs.key }}
       - uses: actions/checkout@v7
+      - name: Week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      # The action caches the VM once prepare has run, keyed on the prepare script. The script names
+      # the packages and the week, so the cached VM is replaced when the list changes and each week.
+      # The VM runs as root, and the checkout belongs to the runner's user, so git needs
+      # safe.directory. The workspace is emptied, so the cached VM doesn't keep this run's files.
+      - name: Start the VM
+        uses: vmactions/debian-vm@v1
+        with:
+          envs: LANG CCACHE_DIR CCACHE_MAXSIZE
+          cache-after-prepare: true
+          prepare: |
+            # Packages as of ${{ steps.week.outputs.week }}
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${{ env.PACKAGES }}
+            git config --global --add safe.directory "$GITHUB_WORKSPACE"
+            find "$GITHUB_WORKSPACE" -mindepth 1 -delete
       - name: Restore the compiler cache
         uses: actions/cache/restore@v6
         with:
-          path: ~/.ccache
+          path: .ccache
           key: ccache-debian-${{ github.sha }}
           restore-keys: ccache-debian-
+      # The build folder stays in the VM, so it isn't copied back after each step. The VM steps run
+      # in sh without -e.
       - name: Configure
+        shell: debian {0}
         run: >-
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake -S . -B ~/build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           -DEACHECK_DECORATIONS=ON -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
       - name: Build
+        shell: debian {0}
         run: |
+          set -e
           ccache --zero-stats
-          cmake --build build
+          cmake --build ~/build
           ccache --show-stats
       - name: Save the compiler cache
         if: github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6
         with:
-          path: ~/.ccache
+          path: .ccache
           key: ccache-debian-${{ github.sha }}
       - name: Test
-        run: ctest --test-dir build --output-on-failure
+        shell: debian {0}
+        run: ctest --test-dir ~/build --output-on-failure
 
   # Homebrew's Qt and compiler, with the brew command from CONTRIBUTING.md. Breeze icons and the
   # tools for the appstream, desktop file and D-Bus tests come from Ubuntu.

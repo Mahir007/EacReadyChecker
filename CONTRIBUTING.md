@@ -233,7 +233,7 @@ alpha and beta builds use `Debug` and keep their debug info. Release candidates 
 | Job | What it does |
 | --- | --- |
 | `lint` | actionlint, shellcheck, ruff and clang-format. |
-| `test (Debian)` | The tests on the latest Debian, with the apt packages above. |
+| `test (Debian)` | The tests in a VM with the latest Debian, with the apt packages above. |
 | `test (Homebrew)` | The tests on Ubuntu with Homebrew's Qt and compiler, installed with the brew command above. |
 | `test (minimum)` | The tests with the oldest versions the build accepts: Qt 6.5.0 from qt.io and CMake 3.22, on AlmaLinux 9 with GCC 11 and glibc 2.34. |
 | `build-flatpak`, `check-flatpak` | Builds the Flatpak bundle in Flathub's KDE container, installs it on Ubuntu and checks its version. |
