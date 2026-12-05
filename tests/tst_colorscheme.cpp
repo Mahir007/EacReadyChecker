@@ -8,6 +8,7 @@
 #include <QFont>
 #include <QStyleHints>
 #include <QTest>
+#include <QToolTip>
 #include <QWidget>
 
 using namespace Qt::StringLiterals;
@@ -192,6 +193,32 @@ private Q_SLOTS:
         QTRY_COMPARE(QApplication::palette().color(QPalette::Link), QColor(0x78, 0xae, 0xed));
         changeScheme(PreferLight);
         QTRY_VERIFY(!isDarkPalette(QApplication::palette()));
+    }
+
+    void toolTipsLikeLibadwaita()
+    {
+        // Qt's GTK plugin gives tooltips Fusion's yellow in either scheme. They get libadwaita's
+        // near-black at 80% over the window colour instead, with white text.
+        qputenv("XDG_CURRENT_DESKTOP", "GNOME");
+        setScheme(PreferDark);
+        followDesktopColorScheme();
+        QCOMPARE(QToolTip::palette().color(QPalette::ToolTipBase), QColor(0x07, 0x07, 0x0c)); // over #242424
+        QCOMPARE(QToolTip::palette().color(QPalette::ToolTipText), QColor(0xff, 0xff, 0xff));
+
+        changeScheme(PreferLight);
+        QTRY_VERIFY(!isDarkPalette(QApplication::palette()));
+        const QColor light = mixColours(QApplication::palette().color(QPalette::Window), QColor(0x00, 0x00, 0x06), 0.8);
+        QCOMPARE(QToolTip::palette().color(QPalette::ToolTipBase), light);
+
+        // Qt gives tooltips the platform theme's palette again on a theme change, then tells the
+        // windows.
+        QPalette yellow;
+        yellow.setColor(QPalette::ToolTipBase, QColor(0xff, 0xff, 0xdc));
+        QToolTip::setPalette(yellow);
+        QWidget window;
+        QEvent themeChange(QEvent::ThemeChange);
+        QCoreApplication::sendEvent(&window, &themeChange);
+        QCOMPARE(QToolTip::palette().color(QPalette::ToolTipBase), light);
     }
 
     void followsThePortalOnGtkDesktops_data()

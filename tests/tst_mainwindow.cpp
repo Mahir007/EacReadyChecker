@@ -36,6 +36,7 @@
 #include <QStyle>
 #include <QTest>
 #include <QToolButton>
+#include <QToolTip>
 #include <QVariantAnimation>
 
 #include <algorithm>
@@ -90,6 +91,16 @@ private:
         }
         const auto *pushButton = qobject_cast<const QPushButton *>(focus);
         return pushButton ? pushButton->text() : u"other"_s;
+    }
+
+    // The tooltip on show, a widget of Qt's own.
+    static QWidget *toolTip()
+    {
+        const QWidgetList windows = QApplication::topLevelWidgets();
+        const auto tip = std::find_if(windows.begin(), windows.end(), [](const QWidget *w) {
+            return w->inherits("QTipLabel");
+        });
+        return tip == windows.end() ? nullptr : *tip;
     }
 
     static void screenshot(QWidget &window, const QString &name)
@@ -342,6 +353,44 @@ private Q_SLOTS:
 
         about->close();
         QApplication::setStyle(style);
+    }
+
+    void gnomeToolTips()
+    {
+        // libadwaita's tooltips under Fusion on GNOME: near-black with white text and a border of a
+        // tenth of that, in light and dark.
+        qputenv("XDG_CURRENT_DESKTOP", "GNOME");
+        const QString style = QApplication::style()->name();
+        const QPalette platform = QApplication::palette();
+        QApplication::setStyle(u"Fusion"_s);
+        adjustFusionStyle();
+        applyColorScheme(Qt::ColorScheme::Dark);
+        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
+        window.show();
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+
+        QToolTip::showText(window.mapToGlobal(QPoint(20, 20)), u"Tooltip"_s, &window);
+        QWidget *tip = nullptr;
+        QTRY_VERIFY((tip = toolTip()) && tip->isVisible());
+        const auto check = [tip] {
+            const QImage image = tip->grab().toImage();
+            const QColor base = QToolTip::palette().color(QPalette::ToolTipBase);
+            const int middle = image.height() / 2;
+            QCOMPARE(image.pixelColor(1, middle), base);
+            QCOMPARE(image.pixelColor(0, middle), mixColours(base, QColor(0xff, 0xff, 0xff), 0.1));
+        };
+        check();
+        QCOMPARE(QToolTip::palette().color(QPalette::ToolTipBase), QColor(0x07, 0x07, 0x0c));
+        screenshot(*tip, u"tooltip-gnome-dark"_s);
+        applyColorScheme(Qt::ColorScheme::Light);
+        check();
+        screenshot(*tip, u"tooltip-gnome-light"_s);
+        QToolTip::hideText();
+
+        QApplication::setPalette(platform);
+        QApplication::setStyle(style);
+        qunsetenv("XDG_CURRENT_DESKTOP");
     }
 
     void menuBar()

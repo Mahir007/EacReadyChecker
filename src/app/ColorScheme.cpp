@@ -13,6 +13,7 @@
 #include <QFont>
 #include <QPalette>
 #include <QStyleHints>
+#include <QToolTip>
 #include <QWidget>
 
 #include <algorithm>
@@ -158,6 +159,35 @@ void setAccentLinks(QPalette &palette, const QColor &accent, bool dark)
     palette.setColor(QPalette::Link, link);
     palette.setColor(QPalette::LinkVisited, mixColours(palette.color(QPalette::Text), link, 0.8));
 }
+
+// Tooltips as libadwaita draws them in light and dark: 80% of near-black over what's below, with
+// white text. Qt's are opaque, so the window colour stands in for what's below. Qt gives tooltips
+// the platform theme's palette, not the app's, and its GTK plugin has none for them: Fusion's
+// yellow.
+void setToolTipColours()
+{
+    QPalette p;
+    p.setColor(QPalette::ToolTipBase, mixColours(QGuiApplication::palette().color(QPalette::Window), QColor(0x00, 0x00, 0x06), 0.8));
+    p.setColor(QPalette::ToolTipText, QColor(0xff, 0xff, 0xff));
+    QToolTip::setPalette(p);
+}
+
+// Qt sets the tooltips' palette from the platform theme again on a theme change, before it tells
+// the windows.
+class ToolTipListener : public QObject
+{
+public:
+    using QObject::QObject;
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() == QEvent::ThemeChange) {
+            setToolTipColours();
+        }
+        return QObject::eventFilter(watched, event);
+    }
+};
 
 QPalette darkPalette();
 
@@ -312,6 +342,7 @@ void applyColorScheme(Qt::ColorScheme scheme)
         QApplication::setPalette(QPalette());
         s_darkPaletteSet = false;
     }
+    setToolTipColours();
 }
 
 QPalette windowColours(const QPalette &appPalette)
@@ -371,6 +402,7 @@ void followDesktopColorScheme()
     if (!followsPortal()) {
         return;
     }
+    qApp->installEventFilter(new ToolTipListener(qApp));
     if (const auto scheme = readPortalAppearance()) {
         applyColorScheme(*scheme);
         connectSettingChanged(new PortalListener(qApp));

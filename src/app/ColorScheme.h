@@ -20,7 +20,8 @@ void followDesktopColorScheme();
 void followPlasmaFont();
 
 // Sets libadwaita's dark palette if the scheme is dark and the current palette isn't, or on GNOME
-// gives lists the window's colour. Undoes it for other schemes.
+// gives lists the window's colour. Undoes it for other schemes. Tooltips get libadwaita's colours
+// in either scheme.
 void applyColorScheme(Qt::ColorScheme scheme);
 
 // The colours to set on a window over the app's palette, for GNOME's light style.
