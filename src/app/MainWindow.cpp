@@ -357,10 +357,24 @@ void MainWindow::onStarted()
     // Behind the password dialog, only the rows that need it wait. The others keep their results,
     // so it's clear what the password is for.
     const bool keepResults = m_elevating && !m_report.results.isEmpty();
+    QList<CheckRow *> waiting;
     for (qsizetype i = 0; i < m_rows.size(); ++i) {
         if (!keepResults || !m_runner->checks()[i]->privilegedRequests().isEmpty()) {
-            m_rows[i]->setPending();
+            waiting.append(m_rows[i]);
         }
+    }
+    // A waiting row hides its arrow, and the buttons below are disabled. Qt would pass the focus
+    // from either to the next widget as if Tab had been pressed, and that one would show a focus
+    // frame. The list takes it instead, as when the window opens.
+    QWidget *focus = focusWidget();
+    const bool losesFocus = focus == m_runFull || focus == m_copy || std::ranges::any_of(waiting, [focus](const CheckRow *row) {
+                                return row->isAncestorOf(focus);
+                            });
+    if (losesFocus) {
+        m_scroll->setFocus(Qt::OtherFocusReason);
+    }
+    for (CheckRow *row : std::as_const(waiting)) {
+        row->setPending();
     }
     m_runFull->setEnabled(false);
     m_copy->setEnabled(false);

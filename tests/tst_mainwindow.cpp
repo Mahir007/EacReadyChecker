@@ -265,6 +265,41 @@ private Q_SLOTS:
         QCOMPARE(visited, expected);
     }
 
+    void focusDuringRun()
+    {
+        // A run disables Copy Report and Run Full Check, and hides the arrows of the rows that wait.
+        // If one of them has the focus, the list gets it, not the next widget.
+        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
+        window.show();
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        window.runChecks(false);
+        QTRY_VERIFY(finished(window));
+        const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
+        QPushButton *runFull = window.findChild<MessageBar *>()->button();
+
+        button(window, u"Copy Report"_s)->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(&window, Qt::Key_F5);
+        QCOMPARE(focusName(window), u"list"_s);
+        QTRY_VERIFY(finished(window));
+
+        rows[4]->expander()->setFocus(Qt::TabFocusReason); // IOMMU
+        QTest::keyClick(&window, Qt::Key_F5);
+        QCOMPARE(focusName(window), u"list"_s);
+        QTRY_VERIFY(finished(window));
+
+        runFull->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(runFull, Qt::Key_Space);
+        QCOMPARE(focusName(window), u"list"_s);
+        QTRY_VERIFY(finished(window));
+
+        // With admin access, IOMMU keeps its result during a run, and its arrow keeps the focus.
+        rows[4]->expander()->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(&window, Qt::Key_F5);
+        QCOMPARE(focusName(window), u"arrow 4"_s);
+        QTRY_VERIFY(finished(window));
+    }
+
     void menuBar()
     {
         // The menu bar is only shown as a global menu. Offscreen has none, so it stays hidden, and
