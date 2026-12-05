@@ -128,18 +128,19 @@ protected:
         if (!option.state.testFlags(QStyle::State_HasFocus | QStyle::State_KeyboardFocusChange)) {
             return;
         }
-        QColor colour = palette().color(QPalette::Highlight);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setBrush(Qt::NoBrush);
         if (isKde()) {
             // Breeze's focus frame, a 1 px line of the highlight, in the shape of the hover.
-            painter.setPen(colour);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(palette().color(QPalette::Highlight));
+            painter.setBrush(Qt::NoBrush);
             painter.drawRoundedRect(QRectF(rect()).adjusted(2.5, 1.5, -2.5, -1.5), 4.5, 4.5);
         } else {
-            // libadwaita's focus ring, 2 px of the accent at 50%, inside the row.
-            colour.setAlphaF(0.5);
-            painter.setPen(QPen(colour, 2));
-            painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 5, 5);
+            // The style's own, as its item views draw it.
+            QStyleOptionFocusRect frame;
+            frame.initFrom(this);
+            frame.rect = rect().adjusted(1, 1, -1, -1);
+            frame.backgroundColor = palette().color(backgroundRole());
+            style()->drawPrimitive(QStyle::PE_FrameFocusRect, &frame, &painter, this);
         }
     }
 
