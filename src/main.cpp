@@ -9,12 +9,39 @@
 
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QDir>
+#include <QFileInfo>
 #include <QLoggingCategory>
 #include <QStandardPaths>
 
+#include <cstdio>
 #include <memory>
 
 using namespace Qt::StringLiterals;
+
+namespace
+{
+// Whether there's a socket for Qt's Wayland plugin, found as libwayland finds it: a socket passed
+// in WAYLAND_SOCKET, or the one WAYLAND_DISPLAY names, wayland-0 by default, in XDG_RUNTIME_DIR.
+bool hasWaylandDisplay()
+{
+    if (!qEnvironmentVariableIsEmpty("WAYLAND_SOCKET")) {
+        return true;
+    }
+    QString display = qEnvironmentVariable("WAYLAND_DISPLAY");
+    if (display.isEmpty()) {
+        display = u"wayland-0"_s;
+    }
+    if (QDir::isRelativePath(display)) {
+        const QString runtimeDir = qEnvironmentVariable("XDG_RUNTIME_DIR");
+        if (runtimeDir.isEmpty()) {
+            return false;
+        }
+        display = runtimeDir + u'/' + display;
+    }
+    return QFileInfo::exists(display);
+}
+} // namespace
 
 int main(int argc, char **argv)
 {
@@ -26,6 +53,11 @@ int main(int argc, char **argv)
     } else {
         // Wayland only. Respect an explicit override for debugging.
         if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+            // Without a Wayland session, as on X11, Qt would abort and suggest reinstalling the app.
+            if (!hasWaylandDisplay()) {
+                std::fputs("The window needs a Wayland session.\n", stderr);
+                return 1;
+            }
             qputenv("QT_QPA_PLATFORM", "wayland");
         }
         // Qt adds fake bold on top of a variable font's real Bold (QTBUG-112136), which smears

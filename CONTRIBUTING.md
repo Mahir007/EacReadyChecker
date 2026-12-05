@@ -168,10 +168,9 @@ tools/capture-fixture.sh ~/eacheck-capture --with-event-log
 The event log needs `sudo`. `proc/cmdline` in the capture shows the root device, so look it over
 before sharing.
 
-Without a Wayland session, the window aborts with `no Qt platform plugin could be initialized`.
-`QT_QPA_PLATFORM` overrides the platform (`xcb`, or `offscreen` for no display), and
-`QT_DEBUG_PLUGINS=1` shows why a plugin didn't load. On GNOME, `QT_WAYLAND_DECORATION=adwaita`
-gives Qt's own title bar instead of the bundled one.
+Without a Wayland session the window doesn't open, unless `QT_QPA_PLATFORM` sets another platform
+(`xcb`, or `offscreen` for no display). `QT_DEBUG_PLUGINS=1` shows why a plugin didn't load. On
+GNOME, `QT_WAYLAND_DECORATION=adwaita` gives Qt's own title bar instead of the bundled one.
 
 ## Adding a check
 

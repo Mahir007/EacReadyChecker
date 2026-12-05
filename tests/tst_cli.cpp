@@ -5,6 +5,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QProcess>
+#include <QTemporaryDir>
 #include <QTest>
 
 using namespace Qt::StringLiterals;
@@ -67,6 +68,26 @@ private Q_SLOTS:
         const Run process = run({u"--version"_s});
         QCOMPARE(process.exitCode, 0);
         QVERIFY(process.out.startsWith("eac-ready-checker "));
+    }
+
+    void windowWithoutWayland()
+    {
+        // As in an X11 session: no WAYLAND_DISPLAY, and no wayland-0 in the runtime directory.
+        QTemporaryDir runtimeDir;
+        QVERIFY(runtimeDir.isValid());
+        QProcess process;
+        QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+        env.remove(u"WAYLAND_DISPLAY"_s);
+        env.remove(u"WAYLAND_SOCKET"_s);
+        env.remove(u"QT_QPA_PLATFORM"_s);
+        env.remove(u"DISPLAY"_s);
+        env.insert(u"XDG_RUNTIME_DIR"_s, runtimeDir.path());
+        process.setProcessEnvironment(env);
+        process.start(QStringLiteral(EACHECK_BINARY), {u"--sysroot"_s, m_root.path()});
+        QVERIFY(process.waitForFinished());
+        QCOMPARE(process.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(process.exitCode(), 1);
+        QCOMPARE(process.readAllStandardError(), "The window needs a Wayland session.\n");
     }
 };
 
