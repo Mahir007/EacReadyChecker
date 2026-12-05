@@ -225,6 +225,62 @@ private Q_SLOTS:
         QVERIFY(!runFull->isVisible());
     }
 
+    void detailWithItsSubCheck()
+    {
+        // While a row is open, its detail is shown with the sub-check it's about, not under the
+        // row's title. Sub-checks still don't repeat each other's.
+        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, QStringLiteral(EACHECK_FIXTURES_DIR) + u"/nvidia-dkms-mok"_s));
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        // Narrow enough that the key takes two lines.
+        window.resize(320, window.height());
+        window.runChecks(false);
+        QTRY_VERIFY(finished(window));
+        const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
+        CheckRow *kernel = rows[0];
+        QLabel *detail = kernel->findChild<QLabel *>(u"detail"_s);
+        const QString key = u"Unrecognised key: CN=desktop Secure Boot Module Signature key"_s;
+        QCOMPARE(detail->text(), key);
+        // All of it, where "Checking..." before it took one line.
+        QVERIFY(detail->isVisible());
+        QTRY_VERIFY(detail->height() > detail->fontMetrics().height() * 3 / 2);
+        QTRY_COMPARE(detail->geometry(), detail->parentWidget()->rect());
+        const int titleY = kernel->findChildren<QLabel *>().constFirst()->y();
+
+        kernel->findChild<QToolButton *>()->click();
+        QTRY_VERIFY(!detail->isVisible());
+        QList<QLabel *> labels = kernel->findChildren<QLabel *>();
+        QCOMPARE(labels.constLast()->text(), key);
+        QVERIFY(labels.constLast()->isVisible());
+        QCOMPARE(labels.at(labels.size() - 2)->text(), u"Module-signing keys (MOKs) are well-known"_s);
+        QCOMPARE(labels.constFirst()->y(), titleY);
+        screenshot(window, u"mainwindow-detail-moved"_s);
+        kernel->findChild<QToolButton *>()->click();
+        QTRY_VERIFY(detail->isVisible());
+        QVERIFY(!labels.constLast()->isVisible());
+
+        // Both of Measured boot's sub-checks need admin access. It's said once.
+        CheckRow *measured = rows[3];
+        measured->findChild<QToolButton *>()->click();
+        QTRY_VERIFY(!measured->findChild<QLabel *>(u"detail"_s)->isVisible());
+        labels = measured->findChildren<QLabel *>();
+        const auto needsAdmin = std::count_if(labels.begin(), labels.end(), [](const QLabel *label) {
+            return label->isVisible() && label->text() == u"Needs admin access"_s;
+        });
+        QCOMPARE(needsAdmin, 1);
+
+        // A detail that none of the sub-checks has stays under the title.
+        CheckResult result;
+        result.status = CheckStatus::Fail;
+        result.detail = u"Two of two failed"_s;
+        result.subChecks = {{u"One"_s, CheckStatus::Fail, u"Off"_s}, {u"Two"_s, CheckStatus::Fail, u"Missing"_s}};
+        CheckRow row(u"Row"_s);
+        row.setResult(result);
+        row.findChild<QToolButton *>()->click();
+        QVERIFY(row.findChildren<QLabel *>().constLast()->isVisibleTo(&row));
+        QVERIFY(row.findChild<QLabel *>(u"detail"_s)->isVisibleTo(&row));
+    }
+
     void copyReportAndAbout()
     {
         MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
@@ -1004,12 +1060,13 @@ private Q_SLOTS:
         };
 
         // A tap on the row or its arrow expands and collapses it, as a click does. It leaves no
-        // hover behind, which the mouse does.
+        // hover behind, which the mouse does. While the row is open, its detail is with a
+        // sub-check, so the tap that closes it goes to the title.
         const QImage plain = header->grab().toImage();
         for (QWidget *target : {static_cast<QWidget *>(title), static_cast<QWidget *>(detail), static_cast<QWidget *>(arrow)}) {
             tap(at(target));
             QTRY_VERIFY(expanded());
-            tap(at(target));
+            tap(at(target == detail ? title : target));
             QTRY_VERIFY(!expanded());
             QCOMPARE(header->grab().toImage(), plain);
         }

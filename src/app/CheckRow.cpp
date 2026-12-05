@@ -296,6 +296,7 @@ CheckRow::CheckRow(const QString &title, QWidget *parent)
     , m_icon(new IconWidget(m_header))
     , m_title(new QLabel(title, m_header))
     , m_detail(secondaryLabel(m_header))
+    , m_detailReveal(new Revealer(m_detail, m_header))
     , m_subChecks(new QWidget(this))
     , m_subLayout(new QVBoxLayout(m_subChecks))
     , m_reveal(new Revealer(m_subChecks, this))
@@ -331,18 +332,21 @@ CheckRow::CheckRow(const QString &title, QWidget *parent)
 
     m_subLayout->setSpacing(Spacing);
     // Qt would lay out the row, then the list, painting in between: for a frame, a collapsed row
-    // keeps its height with the title and detail stretched into it. So lay out both at once, on
-    // each step while the sub-checks slide.
-    connect(m_reveal, &Revealer::progressChanged, this, [this] {
-        updateExpander();
-        layout()->activate();
-        updateGeometry();
-        Q_EMIT heightChanged();
-    });
+    // keeps its height with the title and detail stretched into it. So lay out the row, its
+    // header and the list at once, on each step while the sub-checks or the detail slide.
+    for (Revealer *reveal : {m_reveal, m_detailReveal}) {
+        connect(reveal, &Revealer::progressChanged, this, [this] {
+            updateExpander();
+            layout()->activate();
+            m_header->layout()->activate();
+            updateGeometry();
+            Q_EMIT heightChanged();
+        });
+    }
 
     // Qt drops a move with no button held at a widget that doesn't track the mouse. These pass
     // moves on to the header, for its hover.
-    for (QWidget *child : std::initializer_list<QWidget *>{m_icon, m_title, m_detail}) {
+    for (QWidget *child : std::initializer_list<QWidget *>{m_icon, m_title, m_detailReveal, m_detail}) {
         child->setMouseTracking(true);
     }
 
@@ -353,7 +357,7 @@ CheckRow::CheckRow(const QString &title, QWidget *parent)
     header->addWidget(m_expander, 0, 0, Qt::AlignTop);
     header->addWidget(m_icon, 0, 1, Qt::AlignTop);
     header->addWidget(m_title, 0, 2);
-    header->addWidget(m_detail, 1, 2);
+    header->addWidget(m_detailReveal, 1, 2);
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins({});
@@ -368,13 +372,14 @@ void CheckRow::setPending()
 {
     m_status.reset();
     m_detail->setText(u"Checking…"_s);
-    m_detail->show();
+    m_detailMoves = false;
     m_header->setAccessibleName(u"%1: %2"_s.arg(m_title->text(), m_detail->text()));
     // Drop the old sub-checks rather than show stale results while it checks. The row stays
     // expanded (or not) for when the result arrives.
     clearSubChecks();
     setExpandable(false);
     m_reveal->setRevealed(false, false);
+    updateDetail(false);
     updateIcons();
 }
 
@@ -400,7 +405,6 @@ void CheckRow::setResult(const CheckResult &result)
     // A pass needs no words. Anything else says why, even if the check gave no detail.
     const QString detail = result.detail.isEmpty() && result.status != CheckStatus::Pass ? statusLabel(result.status) : result.detail;
     m_detail->setText(detail);
-    m_detail->setVisible(!detail.isEmpty());
     // Such as "Kexec disabled: Fail. Kexec is allowed", and "Secure Boot: Needs admin access"
     // rather than "Needs admin. Needs admin access".
     const QString label = statusLabel(result.status);
@@ -411,9 +415,9 @@ void CheckRow::setResult(const CheckResult &result)
     m_header->setAccessibleName(u"%1: %2"_s.arg(m_title->text(), summary));
 
     clearSubChecks();
-    // A detail is shown once per row. With no event log, for example, every sub-check that needs
-    // it would say "No TPM event log" again.
-    QSet<QString> shown{detail};
+    // A detail is shown once among the sub-checks. With no event log, for example, every sub-check
+    // that needs it would say "No TPM event log" again.
+    QSet<QString> shown;
     for (const SubCheckResult &sub : result.subChecks) {
         auto *item = new QWidget(m_subChecks);
         auto *icon = new IconWidget(item);
@@ -438,6 +442,7 @@ void CheckRow::setResult(const CheckResult &result)
         itemLayout->addLayout(text, 1);
         m_subLayout->addWidget(item);
     }
+    m_detailMoves = shown.contains(detail);
     updateIcons(IconChange::Fade);
     setExpandable(!result.subChecks.isEmpty());
     // Only a click slides the sub-checks. Here they're back as they were before the run.
@@ -528,8 +533,17 @@ void CheckRow::setExpanded(bool expanded, bool animate)
     m_header->expanded = expanded;
     m_expander->setAccessibleName(expanded ? u"Hide details"_s : u"Show details"_s);
     m_reveal->setRevealed(expanded && m_subLayout->count() > 0, animate);
+    updateDetail(animate);
     updateExpander();
     updateAccessibleState();
+}
+
+void CheckRow::updateDetail(bool animate)
+{
+    // While the sub-checks are open, the row's detail is shown with the sub-check it's about, if
+    // one has it. It slides up under the title as they slide down.
+    const bool open = m_expanded && m_subLayout->count() > 0;
+    m_detailReveal->setRevealed(!m_detail->text().isEmpty() && !(open && m_detailMoves), animate);
 }
 
 void CheckRow::updateAccessibleState()

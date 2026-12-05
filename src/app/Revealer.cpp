@@ -4,6 +4,7 @@
 #include "Motion.h"
 
 #include <QEasingCurve>
+#include <QEvent>
 #include <QVariantAnimation>
 
 #include <cmath>
@@ -69,6 +70,17 @@ QSize Revealer::minimumSizeHint() const
 int Revealer::heightForWidth(int width) const
 {
     return int(std::lround(contentHeight(width) * m_progress));
+}
+
+bool Revealer::event(QEvent *event)
+{
+    // The content's size changed, as when a label's text does. With no layout here to pass that
+    // on, Qt sends it to this widget.
+    if (event->type() == QEvent::LayoutRequest) {
+        updateGeometry();
+        placeContent();
+    }
+    return QWidget::event(event);
 }
 
 void Revealer::resizeEvent(QResizeEvent *event)

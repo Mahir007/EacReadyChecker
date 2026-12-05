@@ -30,6 +30,7 @@ Q_SIGNALS:
     void progressChanged();
 
 protected:
+    bool event(QEvent *event) override;
     void resizeEvent(QResizeEvent *event) override;
 
 private:

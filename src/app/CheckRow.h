@@ -16,7 +16,8 @@ class QVBoxLayout;
 class Revealer;
 
 // One requirement: status icon, title and, when it adds something, a detail line. Rows with
-// sub-checks expand to show them, by clicking the row or its arrow, or with Space or Enter.
+// sub-checks expand to show them, by clicking the row or its arrow, or with Space or Enter. While
+// they're shown, a detail that one of them has is shown with that sub-check instead.
 class CheckRow : public QWidget
 {
     Q_OBJECT
@@ -42,6 +43,7 @@ private:
     void updateExpander();
     void setExpandable(bool expandable);
     void setExpanded(bool expanded, bool animate);
+    void updateDetail(bool animate);
     void updateAccessibleState();
     void clearSubChecks();
 
@@ -50,10 +52,12 @@ private:
     IconWidget *m_icon;
     QLabel *m_title;
     QLabel *m_detail;
+    Revealer *m_detailReveal;
     QWidget *m_subChecks;
     QVBoxLayout *m_subLayout;
     Revealer *m_reveal;
     bool m_expanded = false;
+    bool m_detailMoves = false;          // a sub-check has the same detail
     std::optional<CheckStatus> m_status; // empty while checking
     QList<std::pair<IconWidget *, CheckStatus>> m_subIcons;
 };
