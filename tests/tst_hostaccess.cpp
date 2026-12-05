@@ -2,8 +2,11 @@
 #include "TestSysroot.h"
 #include "core/HostAccess.h"
 
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QFileInfo>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
 
@@ -24,7 +27,33 @@ class TestHostAccess : public QObject
 
 private:
     TestSysroot m_root;
+    QTemporaryDir m_bin; // the fake pkexec and two kinds of cat
     const QByteArray m_binary = QByteArray("\x00\x01\n\t\xff tail\n", 10);
+
+    void writeScript(const QString &path, const QByteArray &script)
+    {
+        QFile file(m_bin.filePath(path));
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        file.write(script);
+        file.close();
+        QVERIFY(file.setPermissions(file.permissions() | QFileDevice::ExeOwner));
+    }
+
+    // Stands in for the host, with `catDir` first on PATH and pkexec replaced by one that logs the
+    // program it was asked to run, then runs it unprivileged.
+    QStringList fakePkexecHost(const QString &catDir) const
+    {
+        return {u"/usr/bin/env"_s, u"PATH=%1:%2:/usr/bin:/bin"_s.arg(catDir, m_bin.filePath(u"pkexec-bin"_s))};
+    }
+
+    QStringList pkexecPrograms() const
+    {
+        QFile log(m_bin.filePath(u"pkexec.log"_s));
+        if (!log.open(QIODevice::ReadOnly)) {
+            return {};
+        }
+        return QString::fromUtf8(log.readAll()).split(u'\n', Qt::SkipEmptyParts);
+    }
 
     HostSnapshot read(Transport transport, const QList<HostRequest> &requests, Privilege privilege = Privilege::User)
     {
@@ -61,7 +90,28 @@ private Q_SLOTS:
         m_root.symlink(u"/nonexistent/target"_s, u"/sys/broken"_s);
         m_root.write(u"/sys/secret"_s, "root only");
         m_root.setPermissions(u"/sys/secret"_s, QFileDevice::WriteOwner);
+
+        // pkexec in polkit 127+ runs a program by its symlink-resolved path.
+        QVERIFY(QDir(m_bin.path()).mkpath(u"pkexec-bin"_s));
+        writeScript(u"pkexec-bin/pkexec"_s,
+                    "#!/bin/sh\n"
+                    "printf '%s\\n' \"$1\" >> \"${0%/*}/../pkexec.log\"\n"
+                    "p=$(readlink -f \"$1\")\n"
+                    "shift\n"
+                    "exec \"$p\" \"$@\"\n");
+        // A cat of its own, and a multi-call binary that only works when it's run by the name cat.
+        QVERIFY(QDir(m_bin.path()).mkpath(u"plain"_s));
+        writeScript(u"plain/cat"_s, "#!/bin/sh\nexec /bin/cat \"$@\"\n");
+        QVERIFY(QDir(m_bin.path()).mkpath(u"multi"_s));
+        writeScript(u"multi/multicall"_s,
+                    "#!/bin/sh\n"
+                    "[ \"${0##*/}\" = cat ] && exec /bin/cat \"$@\"\n"
+                    "echo \"multicall: unrecognized option '$1'\" >&2\n"
+                    "exit 1\n");
+        QVERIFY(QFile::link(u"multicall"_s, m_bin.filePath(u"multi/cat"_s)));
     }
+
+    void init() { QFile::remove(m_bin.filePath(u"pkexec.log"_s)); }
 
     void exactFile_data() { addTransports(); }
     void exactFile()
@@ -225,28 +275,32 @@ private Q_SLOTS:
         QCOMPARE(s.file(u"/sys/kernel/security/tpm0/binary_bios_measurements"_s).status, Status::NotRead);
     }
 
-    // Stands in for the host: checks it was asked to run pkexec with a shell (never a coreutils
-    // binary directly, see HostAccess::readShell), then runs the rest unprivileged.
-    static QStringList fakePkexecHost()
-    {
-        return {u"/bin/sh"_s, u"-c"_s, u"[ \"$1\" = pkexec ] && [ \"$2\" = /bin/sh ] || exit 99; shift; exec \"$@\""_s, u"fake-host"_s};
-    }
-
     void adminSingleFileUsesCat()
     {
         HostSnapshot s;
-        const HostAccess host(Transport::Shell, fakePkexecHost());
+        const HostAccess host(Transport::Shell, fakePkexecHost(m_bin.filePath(u"plain"_s)));
         const HostAccess::Result result = host.read({HostRequest::read(u"/proc/self/status"_s)}, Privilege::Admin, s);
         QVERIFY2(result.ok, qPrintable(result.error));
         QCOMPARE(result.privilegedState, PrivilegedState::Granted);
+        QCOMPARE(pkexecPrograms(), QStringList{m_bin.filePath(u"plain/cat"_s)});
         QCOMPARE(s.file(u"/proc/self/status"_s).status, Status::Ok);
+        QVERIFY(s.file(u"/proc/self/status"_s).data.contains("Name:\tcat"));
+    }
+
+    void adminSingleFileWithMultiCallCat()
+    {
+        HostSnapshot s;
+        const HostAccess host(Transport::Shell, fakePkexecHost(m_bin.filePath(u"multi"_s)));
+        const HostAccess::Result result = host.read({HostRequest::read(u"/proc/self/status"_s)}, Privilege::Admin, s);
+        QVERIFY2(result.ok, qPrintable(result.error));
+        QCOMPARE(pkexecPrograms(), QStringList{u"/bin/sh"_s});
         QVERIFY(s.file(u"/proc/self/status"_s).data.contains("Name:\tcat"));
     }
 
     void adminSingleFileMissing()
     {
         HostSnapshot s;
-        const HostAccess host(Transport::Shell, fakePkexecHost());
+        const HostAccess host(Transport::Shell, fakePkexecHost(m_bin.filePath(u"plain"_s)));
         const HostAccess::Result result = host.read({HostRequest::read(u"/nonexistent/event-log"_s)}, Privilege::Admin, s);
         QVERIFY(result.ok);
         QCOMPARE(result.privilegedState, PrivilegedState::Granted);
@@ -256,41 +310,38 @@ private Q_SLOTS:
     void adminBatchUsesScript()
     {
         HostSnapshot s;
-        const HostAccess host(Transport::Shell, fakePkexecHost());
+        const HostAccess host(Transport::Shell, fakePkexecHost(m_bin.filePath(u"plain"_s)));
         const QList<HostRequest> requests{HostRequest::read(u"/proc/self/status"_s), HostRequest::read(u"/nonexistent/file"_s)};
         const HostAccess::Result result = host.read(requests, Privilege::Admin, s);
         QVERIFY2(result.ok, qPrintable(result.error));
         QCOMPARE(result.privilegedState, PrivilegedState::Granted);
+        QCOMPARE(pkexecPrograms(), QStringList{u"/bin/sh"_s});
         QVERIFY(s.file(u"/proc/self/status"_s).data.contains("Name:\tbase64"));
         QCOMPARE(s.file(u"/nonexistent/file"_s).status, Status::Missing);
     }
 
     // uutils, as on Arch with uutils as coreutils, is one multi-call binary. Run both host reads
-    // with its tools first on PATH, and pkexec emulated the way polkit 127+ runs a program: the
-    // symlink-resolved path, with the original argv[0]. Set EACHECK_UUTILS_BIN to a directory of
-    // plain-named uutils links; Homebrew's uutils-coreutils is found by default.
+    // with its tools first on PATH. Set EACHECK_UUTILS_BIN to a directory of plain-named uutils
+    // links; Homebrew's uutils-coreutils is found by default.
     void uutilsHost()
     {
         QString uubin = qEnvironmentVariable("EACHECK_UUTILS_BIN");
         if (uubin.isEmpty()) {
             uubin = u"/home/linuxbrew/.linuxbrew/opt/uutils-coreutils/libexec/uubin"_s;
         }
-        if (!QFileInfo::exists(uubin + u"/cat"_s) || !QFileInfo::exists(u"/bin/bash"_s)) {
+        if (!QFileInfo::exists(uubin + u"/cat"_s)) {
             QSKIP("uutils not found (set EACHECK_UUTILS_BIN)");
         }
-        const QString path = u"PATH="_s + uubin + u":/usr/bin:/bin"_s;
 
         // User read: the batch script's base64 is uutils.
         HostSnapshot user;
-        const HostAccess userHost(Transport::Shell, {u"/usr/bin/env"_s, path}, m_root.path());
+        const HostAccess userHost(Transport::Shell, fakePkexecHost(uubin), m_root.path());
         QVERIFY(userHost.read({HostRequest::read(u"/sys/binary"_s)}, Privilege::User, user).ok);
         QCOMPARE(user.file(u"/sys/binary"_s).data, m_binary);
 
-        // Admin read of one file. /bin/<tool> stands for uutils when uutils has that tool.
-        const QString fakePkexec = u"[ \"$1\" = pkexec ] || exit 99; p=$2; shift 2; q=$p; [ -e \"$UUBIN/${p##*/}\" ] && q=$UUBIN/${p##*/}; "
-                                   "exec -a \"$p\" \"$(readlink -f \"$q\")\" \"$@\""_s;
+        // Admin read of one file.
         HostSnapshot admin;
-        const HostAccess adminHost(Transport::Shell, {u"/usr/bin/env"_s, path, u"UUBIN="_s + uubin, u"/bin/bash"_s, u"-c"_s, fakePkexec, u"fake-host"_s});
+        const HostAccess adminHost(Transport::Shell, fakePkexecHost(uubin));
         const HostAccess::Result result = adminHost.read({HostRequest::read(m_root.path() + u"/sys/binary"_s)}, Privilege::Admin, admin);
         QVERIFY2(result.ok, qPrintable(result.error));
         QCOMPARE(admin.file(m_root.path() + u"/sys/binary"_s).data, m_binary);

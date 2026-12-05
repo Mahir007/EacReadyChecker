@@ -18,8 +18,9 @@
 //           /sys/kernel/security or /sys/kernel/iommu_groups.
 //
 // Admin reads always go through `pkexec`, so there is one password prompt per batch. A batch of
-// one exact file runs `pkexec cat -- <file>`; anything else runs the script. With a sysroot set
-// (tests and fixtures), every path is read below that directory and admin reads skip pkexec.
+// one exact file runs `pkexec /usr/bin/cat <file>`, or cat through a shell where cat is a
+// multi-call binary; anything else runs the script. With a sysroot set (tests and fixtures), every
+// path is read below that directory and admin reads skip pkexec.
 class HostAccess
 {
 public:

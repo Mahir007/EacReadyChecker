@@ -46,6 +46,17 @@ done
 exit 0
 )sh";
 
+// Run unprivileged as `sh -c <script> sh <file>`. Reads <file> with pkexec and the host's cat, so the
+// polkit dialog asks to run cat on that file. pkexec (polkit 127+) runs a program by its
+// symlink-resolved path, and a multi-call binary, such as uutils or busybox, then doesn't know it's
+// meant to be cat. Where cat resolves to another name, a shell started by pkexec runs cat instead,
+// by its own name. <file> is absolute, so cat needs no `--`, which would only lengthen the dialog's text.
+constexpr auto AdminCatScript = R"sh(c=$(command -v cat)
+r=$(readlink -f "$c" 2>/dev/null)
+case $c in /*) [ "${r##*/}" = cat ] && exec pkexec "$c" "$1" ;; esac
+exec pkexec /bin/sh -c 'exec cat -- "$1"' sh "$1"
+)sh";
+
 constexpr int UserReadTimeoutMs = 30'000;
 constexpr int PollIntervalMs = 100;
 
@@ -207,15 +218,12 @@ HostAccess::Result HostAccess::readShell(const QList<HostRequest> &requests, Pri
     const bool useCat = usePkexec && requests.size() == 1 && requests[0].kind == HostRequest::Kind::Read && !requests[0].isGlob();
 
     QStringList command = m_prefix;
-    if (usePkexec) {
-        command << u"pkexec"_s;
-    }
     if (useCat) {
-        // cat is started by sh, not by pkexec directly. pkexec (polkit 127+) executes the
-        // symlink-resolved path, and uutils' multi-call binary then sees `uu-coreutils` instead of
-        // `cat` and fails. A shell runs cat by its own name.
-        command << u"/bin/sh"_s << u"-c"_s << u"exec cat -- \"$1\""_s << u"sh"_s << requests[0].pattern;
+        command << u"/bin/sh"_s << u"-c"_s << QString::fromLatin1(AdminCatScript) << u"sh"_s << requests[0].pattern;
     } else {
+        if (usePkexec) {
+            command << u"pkexec"_s;
+        }
         // The script goes in on stdin so the command line (and any polkit prompt) stays short.
         command << u"/bin/sh"_s << u"-s"_s << u"--"_s << m_sysroot;
         for (const HostRequest &request : requests) {
