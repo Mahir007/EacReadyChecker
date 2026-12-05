@@ -189,11 +189,11 @@ MainWindow::MainWindow(const HostAccess &host, QWidget *parent)
 
     // Start with the list focused, so About doesn't show a focus frame.
     m_scroll->setFocus();
-    // Tab follows the layout: the message's button above the list, the list and its arrows, then
+    // Tab follows the layout: the message's button above the list, the list and its rows, then
     // the footer from left to right. Qt's own order is the one the widgets were made in.
     QList<QWidget *> tabOrder{m_runFull, m_scroll};
     for (const CheckRow *row : std::as_const(m_rows)) {
-        tabOrder.append(row->expander());
+        tabOrder.append(row->header());
     }
     tabOrder.append({m_about, m_copy});
     for (qsizetype i = 1; i < tabOrder.size(); ++i) {
@@ -363,14 +363,11 @@ void MainWindow::onStarted()
             waiting.append(m_rows[i]);
         }
     }
-    // A waiting row hides its arrow, and the buttons below are disabled. Qt would pass the focus
-    // from either to the next widget as if Tab had been pressed, and that one would show a focus
-    // frame. The list takes it instead, as when the window opens.
+    // The buttons below are disabled. Qt would pass the focus from either to the next widget as if
+    // Tab had been pressed, and that one would show a focus frame. The list takes it instead, as
+    // when the window opens.
     QWidget *focus = focusWidget();
-    const bool losesFocus = focus == m_runFull || focus == m_copy || std::ranges::any_of(waiting, [focus](const CheckRow *row) {
-                                return row->isAncestorOf(focus);
-                            });
-    if (losesFocus) {
+    if (focus == m_runFull || focus == m_copy) {
         m_scroll->setFocus(Qt::OtherFocusReason);
     }
     for (CheckRow *row : std::as_const(waiting)) {

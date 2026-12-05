@@ -12,6 +12,7 @@
 #include "app/SummaryBanner.h"
 #include "core/AppInfo.h"
 
+#include <QAccessible>
 #include <QApplication>
 #include <QClipboard>
 #include <QElapsedTimer>
@@ -76,7 +77,7 @@ private:
 
     static Revealer *messageReveal(const QWidget &window) { return qobject_cast<Revealer *>(window.findChild<MessageBar *>()->parentWidget()->parentWidget()); }
 
-    // The widget with the focus: "list", "arrow <row>" or a button's text.
+    // The widget with the focus: "list", "row <index>" or a button's text.
     static QString focusName(const QWidget &window)
     {
         const QWidget *focus = QApplication::focusWidget();
@@ -85,8 +86,8 @@ private:
         }
         const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
         for (qsizetype i = 0; i < rows.size(); ++i) {
-            if (rows[i]->expander() == focus) {
-                return u"arrow %1"_s.arg(i);
+            if (rows[i]->header() == focus) {
+                return u"row %1"_s.arg(i);
             }
         }
         const auto *pushButton = qobject_cast<const QPushButton *>(focus);
@@ -262,11 +263,8 @@ private Q_SLOTS:
         QTRY_VERIFY(finished(window));
 
         QStringList expected{u"Run Full Check"_s, u"list"_s};
-        const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
-        for (qsizetype i = 0; i < rows.size(); ++i) {
-            if (rows[i]->expander()->isVisible()) {
-                expected.append(u"arrow %1"_s.arg(i));
-            }
+        for (qsizetype i = 0; i < window.findChildren<CheckRow *>().size(); ++i) {
+            expected.append(u"row %1"_s.arg(i));
         }
         expected.append({u"About"_s, u"Copy Report"_s, u"Run Full Check"_s});
         window.findChild<MessageBar *>()->button()->setFocus(Qt::TabFocusReason);
@@ -280,8 +278,8 @@ private Q_SLOTS:
 
     void focusDuringRun()
     {
-        // A run disables Copy Report and Run Full Check, and hides the arrows of the rows that wait.
-        // If one of them has the focus, the list gets it, not the next widget.
+        // A run disables Copy Report and Run Full Check. If one of them has the focus, the list
+        // gets it, not the next widget. A row keeps it, also while it waits.
         MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
         window.show();
         window.activateWindow();
@@ -296,21 +294,77 @@ private Q_SLOTS:
         QCOMPARE(focusName(window), u"list"_s);
         QTRY_VERIFY(finished(window));
 
-        rows[4]->expander()->setFocus(Qt::TabFocusReason); // IOMMU
-        QTest::keyClick(&window, Qt::Key_F5);
-        QCOMPARE(focusName(window), u"list"_s);
-        QTRY_VERIFY(finished(window));
-
         runFull->setFocus(Qt::TabFocusReason);
         QTest::keyClick(runFull, Qt::Key_Space);
         QCOMPARE(focusName(window), u"list"_s);
         QTRY_VERIFY(finished(window));
 
-        // With admin access, IOMMU keeps its result during a run, and its arrow keeps the focus.
-        rows[4]->expander()->setFocus(Qt::TabFocusReason);
+        rows[0]->header()->setFocus(Qt::TabFocusReason); // kernel signing, which waits
         QTest::keyClick(&window, Qt::Key_F5);
-        QCOMPARE(focusName(window), u"arrow 4"_s);
+        QCOMPARE(rows[0]->findChild<QLabel *>(u"detail"_s)->text(), u"Checking…"_s);
+        QCOMPARE(focusName(window), u"row 0"_s);
         QTRY_VERIFY(finished(window));
+    }
+
+    void rowsWithTheKeyboard()
+    {
+        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
+        window.show();
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        window.runChecks(false);
+        QTRY_VERIFY(finished(window));
+        const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
+        QWidget *iommu = rows[4]->header();
+        QWidget *tpm = rows[1]->header();
+        const QLabel *subDetail = rows[4]->findChildren<QLabel *>().constLast();
+
+        // The arrows are drawn, but only the rows take the focus.
+        for (const QToolButton *arrow : window.findChildren<QToolButton *>()) {
+            QCOMPARE(arrow->focusPolicy(), Qt::NoFocus);
+        }
+
+        // Space and Enter toggle a row with sub-checks. A row without them doesn't take the key.
+        iommu->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(iommu, Qt::Key_Space);
+        QTRY_VERIFY(subDetail->isVisible());
+        QTest::keyClick(iommu, Qt::Key_Return);
+        QTRY_VERIFY(!subDetail->isVisible());
+        const QSize tpmSize = rows[1]->size();
+        rows[0]->header()->setFocus(Qt::TabFocusReason);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Tab);
+        QCOMPARE(focusName(window), u"row 1"_s);
+        QTest::keyClick(tpm, Qt::Key_Space);
+        QCOMPARE(rows[1]->size(), tpmSize);
+
+        // The focus is drawn along the row's top edge.
+        const auto topEdge = [tpm] {
+            const QImage image = tpm->grab().toImage();
+            return image.pixel(image.width() / 2, 1);
+        };
+        const QRgb focused = topEdge();
+        QTest::keyClick(tpm, Qt::Key_Tab);
+        QCOMPARE(focusName(window), u"row 2"_s);
+        QVERIFY(topEdge() != focused);
+
+        // For screen readers, a row is a list item named for what it shows, and one with sub-checks
+        // says whether it's expanded and can be toggled.
+        QAccessibleInterface *row = QAccessible::queryAccessibleInterface(iommu);
+        QVERIFY(row);
+        QCOMPARE(row->role(), QAccessible::ListItem);
+        QCOMPARE(row->text(QAccessible::Name), u"IOMMU: Pass"_s);
+        QVERIFY(row->state().focusable);
+        QVERIFY(row->state().expandable && row->state().collapsed && !row->state().expanded);
+        QAccessibleActionInterface *actions = row->actionInterface();
+        QVERIFY(actions && actions->actionNames().contains(QAccessibleActionInterface::toggleAction()));
+        actions->doAction(QAccessibleActionInterface::toggleAction());
+        QTRY_VERIFY(subDetail->isVisible());
+        QVERIFY(row->state().expanded && !row->state().collapsed);
+
+        QAccessibleInterface *kexec = QAccessible::queryAccessibleInterface(rows[6]->header());
+        QCOMPARE(kexec->text(QAccessible::Name), u"Kexec disabled: Fail. Kexec is allowed"_s);
+        QVERIFY(!kexec->state().expandable);
+        QVERIFY(!kexec->actionInterface()->actionNames().contains(QAccessibleActionInterface::toggleAction()));
     }
 
     void mnemonicsWhileAltIsHeld()

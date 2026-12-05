@@ -7,8 +7,11 @@
 #include "Motion.h"
 #include "Revealer.h"
 
+#include <QAccessible>
+#include <QAccessibleWidget>
 #include <QGridLayout>
 #include <QHBoxLayout>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
@@ -27,13 +30,17 @@ using namespace Qt::StringLiterals;
 // The part of a row above its sub-checks. While the row can expand, a click anywhere on it
 // toggles them, and it shows a hover like an item view's. The hover fades in and out. Only the
 // mouse or touchpad hovers: Qt also moves the pointer to where a finger taps, and leaves it there.
+// Tab reaches every row, and Space or Enter toggles one that can expand.
 class CheckRowHeader : public QWidget
 {
+    Q_OBJECT
+
 public:
     explicit CheckRowHeader(QWidget *parent)
         : QWidget(parent)
         , m_hover(new QVariantAnimation(this))
     {
+        setFocusPolicy(Qt::TabFocus);
         setMouseTracking(true);
         connect(m_hover, &QVariantAnimation::valueChanged, this, [this](const QVariant &value) {
             m_level = value.toReal();
@@ -42,9 +49,42 @@ public:
     }
 
     std::function<void()> toggle; // empty while the row can't expand
+    bool expanded = false;
 
 protected:
     void leaveEvent(QEvent *) override { fadeHover(0); }
+
+    void focusInEvent(QFocusEvent *event) override
+    {
+        update();
+        QWidget::focusInEvent(event);
+    }
+
+    void focusOutEvent(QFocusEvent *event) override
+    {
+        update();
+        QWidget::focusOutEvent(event);
+    }
+
+    void keyPressEvent(QKeyEvent *event) override
+    {
+        switch (event->key()) {
+        case Qt::Key_Space:
+        case Qt::Key_Return:
+        case Qt::Key_Enter:
+        case Qt::Key_Select:
+            if (toggle) {
+                if (!event->isAutoRepeat()) {
+                    toggle();
+                }
+                return;
+            }
+            break;
+        default:
+            break;
+        }
+        QWidget::keyPressEvent(event);
+    }
 
     // A move says whether a finger or the pointer caused it. An enter event doesn't.
     void mouseMoveEvent(QMouseEvent *event) override
@@ -75,11 +115,37 @@ protected:
 
     void paintEvent(QPaintEvent *) override
     {
-        if (!toggle || m_level == 0) {
+        QPainter painter(this);
+        if (toggle && m_level > 0) {
+            painter.save();
+            painter.setOpacity(m_level);
+            paintHover(painter);
+            painter.restore();
+        }
+        // As buttons do, only once the keyboard has moved the focus.
+        QStyleOption option;
+        option.initFrom(this);
+        if (!option.state.testFlags(QStyle::State_HasFocus | QStyle::State_KeyboardFocusChange)) {
             return;
         }
-        QPainter painter(this);
-        painter.setOpacity(m_level);
+        QColor colour = palette().color(QPalette::Highlight);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.setBrush(Qt::NoBrush);
+        if (isKde()) {
+            // Breeze's focus frame, a 1 px line of the highlight, in the shape of the hover.
+            painter.setPen(colour);
+            painter.drawRoundedRect(QRectF(rect()).adjusted(2.5, 1.5, -2.5, -1.5), 4.5, 4.5);
+        } else {
+            // libadwaita's focus ring, 2 px of the accent at 50%, inside the row.
+            colour.setAlphaF(0.5);
+            painter.setPen(QPen(colour, 2));
+            painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 5, 5);
+        }
+    }
+
+private:
+    void paintHover(QPainter &painter)
+    {
         if (isFusionOnPlasma(this)) {
             // Fusion draws no hover in item views. On Plasma, draw Breeze's: 30% of the highlight
             // with a 1 px line of it at 80%, inside a margin of 2 px at the sides and 1 px above
@@ -112,7 +178,6 @@ protected:
         style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &option, &painter, this);
     }
 
-private:
     // From where it is, so a quick pass over the row doesn't flash.
     void fadeHover(qreal target)
     {
@@ -141,6 +206,57 @@ private:
 namespace
 {
 constexpr int Spacing = 8;
+
+// A row for screen readers: a list item named for its title, status and detail, which can be
+// expanded when it has sub-checks.
+class AccessibleHeader : public QAccessibleWidget
+{
+public:
+    explicit AccessibleHeader(QWidget *widget)
+        : QAccessibleWidget(widget, QAccessible::ListItem)
+    {
+    }
+
+    QAccessible::State state() const override
+    {
+        QAccessible::State state = QAccessibleWidget::state();
+        if (header()->toggle) {
+            state.expandable = true;
+            state.expanded = header()->expanded;
+            state.collapsed = !header()->expanded;
+        }
+        return state;
+    }
+
+    QStringList actionNames() const override
+    {
+        QStringList names = QAccessibleWidget::actionNames();
+        if (header()->toggle) {
+            names.prepend(toggleAction());
+        }
+        return names;
+    }
+
+    void doAction(const QString &name) override
+    {
+        if (name == toggleAction() && header()->toggle) {
+            header()->toggle();
+            return;
+        }
+        QAccessibleWidget::doAction(name);
+    }
+
+private:
+    CheckRowHeader *header() const { return static_cast<CheckRowHeader *>(widget()); }
+};
+
+QAccessibleInterface *accessibleHeader(const QString &className, QObject *object)
+{
+    if (className == u"CheckRowHeader" && object->isWidgetType()) {
+        return new AccessibleHeader(static_cast<QWidget *>(object));
+    }
+    return nullptr;
+}
 
 int iconSize(const QWidget *w)
 {
@@ -184,9 +300,16 @@ CheckRow::CheckRow(const QString &title, QWidget *parent)
     , m_subLayout(new QVBoxLayout(m_subChecks))
     , m_reveal(new Revealer(m_subChecks, this))
 {
+    static const bool accessible = [] {
+        QAccessible::installFactory(accessibleHeader);
+        return true;
+    }();
+    Q_UNUSED(accessible);
+
     // Breeze draws a checked tool button as pressed, which would box the arrow, so it isn't checkable.
     m_expander->setAutoRaise(true);
     m_expander->setAccessibleName(u"Show details"_s);
+    m_expander->setFocusPolicy(Qt::NoFocus);
     // Keep the arrow's column when hidden so titles line up across rows.
     QSizePolicy policy = m_expander->sizePolicy();
     policy.setRetainSizeWhenHidden(true);
@@ -196,7 +319,7 @@ CheckRow::CheckRow(const QString &title, QWidget *parent)
     });
     // Clicks and taps on the arrow go to the row, which toggles it, so the arrow has no hover of
     // its own. Under Fusion a tap would leave it raised, as Qt keeps the pointer where the finger
-    // was. The keyboard still works it.
+    // was. Keys go to the row too.
     m_expander->setAttribute(Qt::WA_TransparentForMouseEvents);
 
     m_detail->setObjectName(u"detail"_s);
@@ -246,6 +369,7 @@ void CheckRow::setPending()
     m_status.reset();
     m_detail->setText(u"Checking…"_s);
     m_detail->show();
+    m_header->setAccessibleName(u"%1: %2"_s.arg(m_title->text(), m_detail->text()));
     // Drop the old sub-checks rather than show stale results while it checks. The row stays
     // expanded (or not) for when the result arrives.
     clearSubChecks();
@@ -254,9 +378,9 @@ void CheckRow::setPending()
     updateIcons();
 }
 
-QWidget *CheckRow::expander() const
+QWidget *CheckRow::header() const
 {
-    return m_expander;
+    return m_header;
 }
 
 void CheckRow::clearSubChecks()
@@ -277,6 +401,14 @@ void CheckRow::setResult(const CheckResult &result)
     const QString detail = result.detail.isEmpty() && result.status != CheckStatus::Pass ? statusLabel(result.status) : result.detail;
     m_detail->setText(detail);
     m_detail->setVisible(!detail.isEmpty());
+    // Such as "Kexec disabled: Fail. Kexec is allowed", and "Secure Boot: Needs admin access"
+    // rather than "Needs admin. Needs admin access".
+    const QString label = statusLabel(result.status);
+    QString summary = detail.startsWith(label) ? detail : label;
+    if (!detail.isEmpty() && summary != detail) {
+        summary += u". "_s + detail;
+    }
+    m_header->setAccessibleName(u"%1: %2"_s.arg(m_title->text(), summary));
 
     clearSubChecks();
     // A detail is shown once per row. With no event log, for example, every sub-check that needs
@@ -387,12 +519,27 @@ void CheckRow::setExpandable(bool expandable)
         };
     }
     m_header->update();
+    updateAccessibleState();
 }
 
 void CheckRow::setExpanded(bool expanded, bool animate)
 {
     m_expanded = expanded;
+    m_header->expanded = expanded;
     m_expander->setAccessibleName(expanded ? u"Hide details"_s : u"Show details"_s);
     m_reveal->setRevealed(expanded && m_subLayout->count() > 0, animate);
     updateExpander();
+    updateAccessibleState();
 }
+
+void CheckRow::updateAccessibleState()
+{
+    QAccessible::State changed;
+    changed.expandable = true;
+    changed.expanded = true;
+    changed.collapsed = true;
+    QAccessibleStateChangeEvent event(m_header, changed);
+    QAccessible::updateAccessibility(&event);
+}
+
+#include "CheckRow.moc"
