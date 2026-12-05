@@ -48,6 +48,7 @@ add_library(eacheck_app STATIC
     app/MessageBar.cpp
     app/Motion.cpp
     app/Revealer.cpp
+    app/Style.cpp
     app/SummaryBanner.cpp
     app/TouchScroll.cpp
     app/WindowDecoration.cpp

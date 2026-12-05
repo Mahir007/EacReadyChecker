@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "app/CheckRow.h"
 #include "app/ColorScheme.h"
+#include "app/Desktop.h"
 #include "app/IconWidget.h"
 #include "app/Icons.h"
 #include "app/MainWindow.h"
 #include "app/MessageBar.h"
 #include "app/Motion.h"
 #include "app/Revealer.h"
+#include "app/Style.h"
 #include "app/SummaryBanner.h"
 #include "core/AppInfo.h"
 
@@ -298,6 +300,48 @@ private Q_SLOTS:
         QTest::keyClick(&window, Qt::Key_F5);
         QCOMPARE(focusName(window), u"arrow 4"_s);
         QTRY_VERIFY(finished(window));
+    }
+
+    void mnemonicsWhileAltIsHeld()
+    {
+        // Under Fusion, as on GNOME, About's Close is underlined only while Alt is held.
+        const QString style = QApplication::style()->name();
+        QApplication::setStyle(u"Fusion"_s);
+        adjustFusionStyle();
+        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
+        window.show();
+        window.activateWindow();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        // The rest of the app still sees Fusion.
+        QVERIFY(hasStyle(&window, u"fusion"));
+
+        button(window, u"About"_s)->click();
+        auto *about = window.findChild<QMessageBox *>();
+        QVERIFY(about);
+        QTRY_VERIFY(about->isVisible());
+        QAbstractButton *close = about->button(QMessageBox::Close);
+        close->setText(u"&Close"_s); // GNOME's name for it. Offscreen has no mnemonic.
+        const auto underlined = [close] {
+            return close->style()->styleHint(QStyle::SH_UnderlineShortcut, nullptr, close) != 0;
+        };
+        QVERIFY(!underlined());
+        const QImage plain = close->grab().toImage();
+
+        QTest::keyPress(close, Qt::Key_Alt);
+        QVERIFY(underlined());
+        QVERIFY(close->grab().toImage() != plain);
+        QTest::keyRelease(close, Qt::Key_Alt);
+        QVERIFY(!underlined());
+        QCOMPARE(close->grab().toImage(), plain);
+
+        // Released in another app, as after Alt+Tab.
+        QTest::keyPress(close, Qt::Key_Alt);
+        QEvent inactive(QEvent::ApplicationStateChange);
+        QCoreApplication::sendEvent(qApp, &inactive);
+        QVERIFY(!underlined());
+
+        about->close();
+        QApplication::setStyle(style);
     }
 
     void menuBar()
