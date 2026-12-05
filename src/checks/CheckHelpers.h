@@ -3,6 +3,7 @@
 
 #include "core/CheckResult.h"
 #include "core/HostSnapshot.h"
+#include "parsers/KernelCmdline.h"
 
 #include <QStringList>
 
@@ -37,6 +38,32 @@ inline QString unrecognisedKeys(const QStringList &keys)
         return QStringLiteral("Unrecognised key: %1").arg(keys.first());
     }
     return QStringLiteral("Unrecognised keys: %1 (+%2 more)").arg(keys.first()).arg(keys.size() - 1);
+}
+
+// Epic's setup steps put lockdown=integrity, sysctl.kernel.kexec_load_disabled=1,
+// iommu.passthrough=0 and intel_iommu=on on the kernel command line for every distribution, even
+// where the kernel already behaves that way by default, and EAC looks for them there. Returns the
+// ones out of `params` ("name=value") that the command line doesn't set. A parameter given more
+// than once counts with its last value, as in the kernel.
+inline QStringList missingFromCmdline(const KernelCmdline &cmdline, const QStringList &params)
+{
+    QStringList missing;
+    for (const QString &param : params) {
+        const qsizetype eq = param.indexOf(u'=');
+        if (cmdline.last(QStringView(param).left(eq)) != QStringView(param).mid(eq + 1)) {
+            missing.append(param);
+        }
+    }
+    return missing;
+}
+
+// "<a> isn't on the kernel command line" or "<a> and <b> aren't on the kernel command line".
+inline QString notOnCmdline(const QStringList &params)
+{
+    if (params.size() == 1) {
+        return QStringLiteral("%1 isn't on the kernel command line").arg(params.first());
+    }
+    return QStringLiteral("%1 aren't on the kernel command line").arg(params.join(QStringLiteral(" and ")));
 }
 
 // Comma-separated list from a sysfs file such as /sys/kernel/security/lsm.

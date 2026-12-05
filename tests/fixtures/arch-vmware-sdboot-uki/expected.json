@@ -6,9 +6,9 @@
         "tpm": "pass",
         "secure-boot": "fail",
         "measured-boot": "needs-admin",
-        "iommu": "pass",
+        "iommu": "fail",
         "lockdown": "pass",
-        "kexec": "pass",
+        "kexec": "fail",
         "bpf-lsm": "pass"
     },
     "checksElevated": {
@@ -16,9 +16,9 @@
         "tpm": "pass",
         "secure-boot": "fail",
         "measured-boot": "pass",
-        "iommu": "pass",
+        "iommu": "fail",
         "lockdown": "pass",
-        "kexec": "pass",
+        "kexec": "fail",
         "bpf-lsm": "pass"
     }
 }

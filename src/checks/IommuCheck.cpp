@@ -84,9 +84,9 @@ SubCheckResult groupTypes(const HostSnapshot &snapshot)
     return {title, CheckStatus::Pass, {}};
 }
 
-SubCheckResult cmdlinePassthrough(const HostSnapshot &snapshot)
+SubCheckResult cmdlineSettings(const HostSnapshot &snapshot)
 {
-    const QString title = u"No passthrough (kernel command line)"_s;
+    const QString title = u"Kernel command line"_s;
     const HostEntry cmdline = snapshot.file(HostPaths::Cmdline);
     if (!cmdline.ok()) {
         return {title, CheckStatus::Unknown, CheckHelpers::unreadable(cmdline)};
@@ -120,6 +120,11 @@ SubCheckResult cmdlinePassthrough(const HostSnapshot &snapshot)
     if (passthrough) {
         return {title, CheckStatus::Fail, u"Passthrough requested (%1)"_s.arg(why)};
     }
+    // Epic's setup steps add intel_iommu=on on AMD too, where the kernel ignores it.
+    const QStringList missing = CheckHelpers::missingFromCmdline(parsed, {u"iommu.passthrough=0"_s, u"intel_iommu=on"_s});
+    if (!missing.isEmpty()) {
+        return {title, CheckStatus::Fail, CheckHelpers::notOnCmdline(missing)};
+    }
     return {title, CheckStatus::Pass, {}};
 }
 } // namespace
@@ -151,7 +156,7 @@ CheckResult IommuCheck::evaluate(const HostSnapshot &snapshot) const
 
     // Groups need an IOMMU, and group types need groups. A sub-check whose precondition failed is
     // left out rather than failed again for the same reason. The command line is checked anyway:
-    // passthrough there is a separate problem.
+    // what it sets is a separate problem.
     result.subChecks = {enabled(snapshot)};
     if (result.subChecks.last().status == CheckStatus::Pass) {
         result.subChecks.append(groups(snapshot));
@@ -159,7 +164,7 @@ CheckResult IommuCheck::evaluate(const HostSnapshot &snapshot) const
             result.subChecks.append(groupTypes(snapshot));
         }
     }
-    result.subChecks.append(cmdlinePassthrough(snapshot));
+    result.subChecks.append(cmdlineSettings(snapshot));
     CheckHelpers::finishFromSubChecks(result);
     return result;
 }

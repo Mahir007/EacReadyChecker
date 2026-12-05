@@ -428,7 +428,7 @@ private Q_SLOTS:
         QAccessibleInterface *row = QAccessible::queryAccessibleInterface(iommu);
         QVERIFY(row);
         QCOMPARE(row->role(), QAccessible::ListItem);
-        QCOMPARE(row->text(QAccessible::Name), u"IOMMU: Pass"_s);
+        QCOMPARE(row->text(QAccessible::Name), u"IOMMU: Fail. iommu.passthrough=0 and intel_iommu=on aren't on the kernel command line"_s);
         QVERIFY(row->state().focusable);
         QVERIFY(row->state().expandable && row->state().collapsed && !row->state().expanded);
         QAccessibleActionInterface *actions = row->actionInterface();
@@ -912,7 +912,8 @@ private Q_SLOTS:
         // Three times slower than normal, so each animation is still running when it's checked.
         constexpr qreal slow = 3;
         Motion::overrideFactor(slow);
-        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, m_fixture));
+        // The IOMMU row passes here, so it has no detail of its own to slide while its sub-checks do.
+        MainWindow window(HostAccess(HostAccess::Transport::Direct, {}, QStringLiteral(EACHECK_FIXTURES_DIR) + u"/fedora-ready"_s));
         window.show();
         QVERIFY(QTest::qWaitForWindowExposed(&window));
         QPushButton *runFull = window.findChild<MessageBar *>()->button();

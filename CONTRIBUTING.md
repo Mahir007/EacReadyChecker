@@ -263,7 +263,7 @@ Conventional Commits type.
 | The AppImage's Qt | `QT_VERSION` in the `build-appimage` job, and the [AppImage](#appimage) commands. | With the KDE runtime. The AppImage bundles the Qt the Flatpak runs. |
 | QAdwaitaDecorations | `third_party/qadwaitadecorations`, at the commit named in `third_party/CMakeLists.txt`. | When upstream changes. Copy it unchanged, since our own changes go in `src/decoration`. Then run `compare-qt-releases.py` again on every release in `samePrivateApi`, since the private API it uses can change. |
 | Pinned tools | actionlint, shellcheck, ruff, clang-format and aqtinstall in `ci.yml`, the AppImage runtime and appimagetool in `build-appimage.sh`, and the actions' major versions. | Before a release. |
-| Epic's requirements | The checks in `src/checks`, the README's table of checks, and the date in `requirementsAsOf()` (`src/core/Report.cpp`). | When Epic changes the article, or publishes its key list. |
+| Epic's requirements | The checks in `src/checks`, the README's table of checks, and the date in `requirementsAsOf()` (`src/core/Report.cpp`). | When Epic changes the article or the setup steps, or publishes its key list. |
 | Well-known keys | See [Adding a well-known key](#adding-a-well-known-key). | When a vendor adds a certificate, or a report shows an unrecognised key from one of Epic's vendors. |
 | Screenshots | See [Updating the screenshots](#updating-the-screenshots). | After a UI change. |
 

@@ -68,7 +68,7 @@ Files withIommu(Files files)
     files.insert(u"/sys/class/iommu/dmar0/"_s, {});
     files.insert(u"/sys/kernel/iommu_groups/0/type"_s, "DMA-FQ\n");
     files.insert(u"/sys/kernel/iommu_groups/1/type"_s, "DMA\n");
-    files.insert(HostPaths::Cmdline, "root=/dev/sda1 quiet\n");
+    files.insert(HostPaths::Cmdline, "root=/dev/sda1 quiet iommu.passthrough=0 intel_iommu=on\n");
     return files;
 }
 } // namespace
@@ -182,19 +182,40 @@ private Q_SLOTS:
         };
         QTest::newRow("iommu: iommu=pt") << iommu << cmdline("ro iommu=pt") << QString() << u"fail"_s << u"iommu=pt"_s;
         QTest::newRow("iommu: iommu=force,pt") << iommu << cmdline("iommu=force,pt") << QString() << u"fail"_s << u"iommu=force,pt"_s;
-        QTest::newRow("iommu: pt then nopt") << iommu << cmdline("iommu=pt iommu=nopt") << QString() << u"pass"_s << QString();
+        QTest::newRow("iommu: pt then nopt") << iommu << cmdline("iommu.passthrough=0 intel_iommu=on iommu=pt iommu=nopt") << QString() << u"pass"_s
+                                             << QString();
+        QTest::newRow("iommu: passthrough=0 then pt") << iommu << cmdline("iommu.passthrough=0 intel_iommu=on iommu=pt") << QString() << u"fail"_s
+                                                      << u"Passthrough requested (iommu=pt)"_s;
         QTest::newRow("iommu: iommu.passthrough=1") << iommu << cmdline("iommu.passthrough=1") << QString() << u"fail"_s << u"iommu.passthrough=1"_s;
         QTest::newRow("iommu: iommu.passthrough=on") << iommu << cmdline("iommu.passthrough=on") << QString() << u"fail"_s << u"iommu.passthrough=on"_s;
-        QTest::newRow("iommu: iommu.passthrough=0") << iommu << cmdline("iommu.passthrough=0") << QString() << u"pass"_s << QString();
-        QTest::newRow("iommu: pt after --") << iommu << cmdline("ro -- iommu=pt") << QString() << u"pass"_s << QString();
+        QTest::newRow("iommu: pt after --") << iommu << cmdline("ro iommu.passthrough=0 intel_iommu=on -- iommu=pt") << QString() << u"pass"_s << QString();
+        // Epic's setup steps put both on the command line, AMD included, and the values as they write them.
+        QTest::newRow("iommu: neither on the cmdline")
+            << iommu << cmdline("ro quiet") << QString() << u"fail"_s << u"iommu.passthrough=0 and intel_iommu=on aren't on the kernel command line"_s;
+        QTest::newRow("iommu: no intel_iommu=on") << iommu << cmdline("iommu.passthrough=0") << u"Kernel command line"_s << u"fail"_s
+                                                  << u"intel_iommu=on isn't on the kernel command line"_s;
+        QTest::newRow("iommu: no iommu.passthrough=0")
+            << iommu << cmdline("intel_iommu=on") << u"Kernel command line"_s << u"fail"_s << u"iommu.passthrough=0 isn't on the kernel command line"_s;
+        QTest::newRow("iommu: iommu.passthrough=off") << iommu << cmdline("iommu.passthrough=off intel_iommu=on") << QString() << u"fail"_s
+                                                      << u"iommu.passthrough=0 isn't"_s;
+        QTest::newRow("iommu: intel_iommu with options")
+            << iommu << cmdline("iommu.passthrough=0 intel_iommu=on,igfx_off") << QString() << u"fail"_s << u"intel_iommu=on isn't"_s;
+        QTest::newRow("iommu: last intel_iommu counts")
+            << iommu << cmdline("iommu.passthrough=0 intel_iommu=on intel_iommu=off") << QString() << u"fail"_s << u"intel_iommu=on isn't"_s;
+        QTest::newRow("iommu: dashes in names") << iommu << cmdline("iommu.passthrough=0 intel-iommu=on") << QString() << u"pass"_s << QString();
+        QTest::newRow("iommu: settings after --") << iommu << cmdline("ro -- iommu.passthrough=0 intel_iommu=on") << QString() << u"fail"_s
+                                                  << u"aren't on the kernel command line"_s;
 
         const QString lockdown = u"lockdown"_s;
         const QByteArray lsm("capability,yama,bpf");
-        QTest::newRow("lockdown: integrity") << lockdown << Files{{HostPaths::Lockdown, "none [integrity] confidentiality\n"}} << QString() << u"pass"_s
-                                             << QString();
-        QTest::newRow("lockdown: integrity via cmdline")
-            << lockdown << Files{{HostPaths::Lockdown, "none [integrity] confidentiality\n"}, {HostPaths::Cmdline, "lockdown=integrity"}} << QString()
-            << u"pass"_s << u"Set on the kernel command line"_s;
+        const QByteArray integrity("none [integrity] confidentiality\n");
+        QTest::newRow("lockdown: integrity") << lockdown << Files{{HostPaths::Lockdown, integrity}, {HostPaths::Cmdline, "ro lockdown=integrity"}} << QString()
+                                             << u"pass"_s << QString();
+        // Such as Fedora and Ubuntu, where Secure Boot turns lockdown on.
+        QTest::newRow("lockdown: integrity, not on the cmdline") << lockdown << Files{{HostPaths::Lockdown, integrity}, {HostPaths::Cmdline, "ro quiet"}}
+                                                                 << QString() << u"fail"_s << u"lockdown=integrity isn't on the kernel command line"_s;
+        QTest::newRow("lockdown: integrity, no cmdline")
+            << lockdown << Files{{HostPaths::Lockdown, integrity}} << QString() << u"unknown"_s << u"Couldn't read /proc/cmdline"_s;
         QTest::newRow("lockdown: confidentiality") << lockdown << Files{{HostPaths::Lockdown, "none integrity [confidentiality]\n"}} << QString() << u"fail"_s
                                                    << u"Lockdown is in confidentiality mode"_s;
         QTest::newRow("lockdown: none") << lockdown << Files{{HostPaths::Lockdown, "[none] integrity confidentiality\n"}} << QString() << u"fail"_s << u"off"_s;
@@ -203,9 +224,18 @@ private Q_SLOTS:
         QTest::newRow("lockdown: garbage") << lockdown << Files{{HostPaths::Lockdown, "integrity\n"}} << QString() << u"unknown"_s << u"Unexpected"_s;
 
         const QString kexec = u"kexec"_s;
-        QTest::newRow("kexec: disabled") << kexec << Files{{HostPaths::KexecLoadDisabled, "1\n"}} << QString() << u"pass"_s << QString();
-        QTest::newRow("kexec: allowed") << kexec << Files{{HostPaths::KexecLoadDisabled, "0\n"}} << QString() << u"fail"_s << u"allowed"_s;
-        QTest::newRow("kexec: not built") << kexec << Files{} << QString() << u"pass"_s << u"isn't built"_s;
+        const QByteArray kexecOff("ro sysctl.kernel.kexec_load_disabled=1");
+        QTest::newRow("kexec: disabled") << kexec << Files{{HostPaths::KexecLoadDisabled, "1\n"}, {HostPaths::Cmdline, kexecOff}} << QString() << u"pass"_s
+                                         << QString();
+        // Such as with a file in sysctl.d.
+        QTest::newRow("kexec: disabled after boot") << kexec << Files{{HostPaths::KexecLoadDisabled, "1\n"}, {HostPaths::Cmdline, "ro"}} << QString()
+                                                    << u"fail"_s << u"sysctl.kernel.kexec_load_disabled=1 isn't on the kernel command line"_s;
+        QTest::newRow("kexec: disabled, no cmdline") << kexec << Files{{HostPaths::KexecLoadDisabled, "1\n"}} << QString() << u"unknown"_s
+                                                     << u"Couldn't read /proc/cmdline"_s;
+        QTest::newRow("kexec: allowed") << kexec << Files{{HostPaths::KexecLoadDisabled, "0\n"}, {HostPaths::Cmdline, "ro"}} << QString() << u"fail"_s
+                                        << u"allowed"_s;
+        QTest::newRow("kexec: not built") << kexec << Files{{HostPaths::Cmdline, kexecOff}} << QString() << u"fail"_s
+                                          << u"This kernel has no kexec_load_disabled setting"_s;
         QTest::newRow("kexec: garbage") << kexec << Files{{HostPaths::KexecLoadDisabled, "2\n"}} << QString() << u"unknown"_s << u"Unexpected"_s;
 
         const QString bpf = u"bpf-lsm"_s;
@@ -422,7 +452,7 @@ private Q_SLOTS:
         const QString active = u"IOMMU active"_s;
         const QString groups = u"IOMMU groups exist"_s;
         const QString types = u"No passthrough (group types)"_s;
-        const QString cmdline = u"No passthrough (kernel command line)"_s;
+        const QString cmdline = u"Kernel command line"_s;
         QTest::newRow("iommu: on") << iommu << withIommu({}) << QStringList{active, groups, types, cmdline};
         QTest::newRow("iommu: none") << iommu << Files{{HostPaths::Cmdline, "iommu=pt\n"}} << QStringList{active, cmdline};
         QTest::newRow("iommu: no groups") << iommu << Files{{u"/sys/class/iommu/dmar0/"_s, {}}, {HostPaths::Cmdline, "quiet\n"}}

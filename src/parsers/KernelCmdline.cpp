@@ -79,6 +79,15 @@ QStringList KernelCmdline::values(QStringView name) const
     return out;
 }
 
+std::optional<QString> KernelCmdline::last(QStringView name) const
+{
+    const QStringList all = values(name);
+    if (all.isEmpty()) {
+        return std::nullopt;
+    }
+    return all.last();
+}
+
 std::optional<bool> KernelCmdline::parseBool(QStringView value)
 {
     if (value.isEmpty()) {

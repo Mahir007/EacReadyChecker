@@ -32,8 +32,8 @@ bool isPrintableText(const QByteArray &data)
 
 QString requirementsAsOf()
 {
-    // Update when the checks are re-verified against Epic's article.
-    return u"October 2026"_s;
+    // Update when the checks are re-verified against Epic's article and setup steps.
+    return u"December 2026"_s;
 }
 
 QJsonValue rawValue(const HostEntry &entry)

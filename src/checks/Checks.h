@@ -68,7 +68,7 @@ class KexecCheck : public Check
 public:
     QString id() const override { return QStringLiteral("kexec"); }
     QString title() const override { return QStringLiteral("Kexec disabled"); }
-    QList<HostRequest> requests() const override { return {HostRequest::read(HostPaths::KexecLoadDisabled)}; }
+    QList<HostRequest> requests() const override;
     CheckResult evaluate(const HostSnapshot &snapshot) const override;
 };
 

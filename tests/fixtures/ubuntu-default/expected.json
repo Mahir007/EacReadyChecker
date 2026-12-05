@@ -6,8 +6,8 @@
         "tpm": "pass",
         "secure-boot": "needs-admin",
         "measured-boot": "needs-admin",
-        "iommu": "pass",
-        "lockdown": "pass",
+        "iommu": "fail",
+        "lockdown": "fail",
         "kexec": "fail",
         "bpf-lsm": "fail"
     },
@@ -16,8 +16,8 @@
         "tpm": "pass",
         "secure-boot": "unknown",
         "measured-boot": "fail",
-        "iommu": "pass",
-        "lockdown": "pass",
+        "iommu": "fail",
+        "lockdown": "fail",
         "kexec": "fail",
         "bpf-lsm": "fail"
     }

@@ -49,19 +49,30 @@ CheckResult LockdownCheck::evaluate(const HostSnapshot &snapshot) const
     }
 
     const QString mode = match.captured(1);
-    if (mode == u"integrity") {
-        result.status = CheckStatus::Pass;
-        // How it was enabled doesn't matter, but say so when we can tell.
-        const HostEntry cmdline = snapshot.file(HostPaths::Cmdline);
-        if (cmdline.ok() && KernelCmdline::parse(cmdline.data).values(u"lockdown").contains(u"integrity"_s)) {
-            result.detail = u"Set on the kernel command line"_s;
-        }
-    } else if (mode == u"none") {
+    if (mode == u"none") {
         result.status = CheckStatus::Fail;
         result.detail = u"Lockdown is off"_s;
-    } else {
+        return result;
+    }
+    if (mode != u"integrity") {
         result.status = CheckStatus::Fail;
         result.detail = u"Lockdown is in %1 mode"_s.arg(mode);
+        return result;
     }
+
+    // Lockdown that Secure Boot turned on, as on Fedora and Ubuntu, isn't enough on its own.
+    const HostEntry cmdline = snapshot.file(HostPaths::Cmdline);
+    if (!cmdline.ok()) {
+        result.status = CheckStatus::Unknown;
+        result.detail = CheckHelpers::unreadable(cmdline);
+        return result;
+    }
+    const QStringList missing = CheckHelpers::missingFromCmdline(KernelCmdline::parse(cmdline.data), {u"lockdown=integrity"_s});
+    if (!missing.isEmpty()) {
+        result.status = CheckStatus::Fail;
+        result.detail = CheckHelpers::notOnCmdline(missing);
+        return result;
+    }
+    result.status = CheckStatus::Pass;
     return result;
 }

@@ -8,7 +8,7 @@
         "measured-boot": "needs-admin",
         "iommu": "fail",
         "lockdown": "fail",
-        "kexec": "pass",
+        "kexec": "fail",
         "bpf-lsm": "pass"
     },
     "checksElevated": {
@@ -18,7 +18,7 @@
         "measured-boot": "fail",
         "iommu": "fail",
         "lockdown": "fail",
-        "kexec": "pass",
+        "kexec": "fail",
         "bpf-lsm": "pass"
     }
 }
