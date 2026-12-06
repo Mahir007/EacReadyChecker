@@ -55,8 +55,11 @@ to the owner's own keys, and boots a systemd-boot and kernel signed by it. Cachy
 `linux-cachyos-eac` kernel with it. Nobara boots Fedora's shim and enrolls its CA as a MOK.
 
 Nobara has a second CA, `CN=Nobara Secure Boot CA`, which signs its normal kernel. Nobara says EAC
-only accepts the kernel signed by the EAC CA, so the second one isn't on the list. Nobara's setup
-enrolls both as MOKs, so the MOK check fails there.
+only accepts the kernel signed by the EAC CA, so the second one isn't on the list. Its setup enrolls
+both as MOKs, next to any DKMS or akmods keys, and Nobara says the EAC kernel only loads drivers
+Nobara signed, even when such a key is enrolled. So when one of these three CAs signed the kernel,
+MOKs that aren't on the list don't count. These entries have `"distroEacCa": true` in the JSON file. EACheck takes the kernel's key to
+be the last one in the TPM event log, since the firmware and shim log each key once.
 
 Epic doesn't name these, so they aren't on the list either: Microsoft Windows Production PCA 2011
 and Windows UEFI CA 2023, which sign Windows; Microsoft Option ROM UEFI CA 2023, which signs

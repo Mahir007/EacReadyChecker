@@ -14,8 +14,8 @@
         {"vendor": "AlmaLinux Secure Boot CA", "subject": "CN=AlmaLinux Secure Boot CA, O=AlmaLinux OS Foundation, emailAddress=security@almalinux.org", "sha256": "3D:5C:19:8D:C5:84:9C:E4:0D:55:D6:A8:8F:CA:C3:98:32:7D:84:D6:AA:25:E0:B9:1E:89:75:7B:72:7E:6D:EA"},
         {"vendor": "AlmaLinux Secure Boot CA", "subject": "CN=AlmaLinux OS Foundation, O=AlmaLinux OS Foundation, ST=Florida, C=US, businessCategory=Private Organization, jurisdictionST=Delaware, jurisdictionC=US, serialNumber=5561017", "sha256": "CE:56:97:3E:EB:AD:BC:4C:EE:83:13:06:4D:47:10:26:C6:36:B6:6E:A7:99:5F:26:EB:5B:47:ED:A8:78:0F:38"},
         {"vendor": "AlmaLinux Secure Boot CA", "subject": "jurisdictionC=US, jurisdictionST=Delaware, businessCategory=Private Organization, CN=AlmaLinux OS Foundation, serialNumber=5561017, O=AlmaLinux OS Foundation, L=Fort Myers, ST=Florida, C=US", "sha256": "81:9E:C8:4D:74:B8:A0:81:4E:C5:FD:F2:0E:AB:F5:DB:48:4E:61:80:B2:29:41:82:99:E2:15:04:AC:B0:03:D9"},
-        {"vendor": "CachyOS", "subject": "O=CachyOS, CN=CachyOS EAC CA", "sha256": "2D:EC:B6:43:0E:3A:D1:22:1A:4E:6F:D3:20:00:29:7F:13:BE:51:DC:76:AB:76:F4:1F:26:FE:44:C5:E8:36:AD"},
-        {"vendor": "Nobara", "subject": "CN=Nobara EAC CA, O=Nobara Project", "sha256": "97:D9:BA:02:B5:50:05:36:05:8E:C8:F3:4D:4B:60:7C:AB:AF:81:FD:5D:8F:21:32:7E:35:E2:9D:15:86:3B:C2"},
-        {"vendor": "Omarchy", "subject": "CN=Omarchy Secure Boot CA, O=Omacom Foundation", "sha256": "B9:B3:AE:F7:3D:D1:B8:03:36:F2:EC:D7:68:A9:6D:76:97:DE:CB:C1:E2:2E:23:C6:F9:31:1C:06:9C:99:73:07"}
+        {"vendor": "CachyOS", "subject": "O=CachyOS, CN=CachyOS EAC CA", "sha256": "2D:EC:B6:43:0E:3A:D1:22:1A:4E:6F:D3:20:00:29:7F:13:BE:51:DC:76:AB:76:F4:1F:26:FE:44:C5:E8:36:AD", "distroEacCa": true},
+        {"vendor": "Nobara", "subject": "CN=Nobara EAC CA, O=Nobara Project", "sha256": "97:D9:BA:02:B5:50:05:36:05:8E:C8:F3:4D:4B:60:7C:AB:AF:81:FD:5D:8F:21:32:7E:35:E2:9D:15:86:3B:C2", "distroEacCa": true},
+        {"vendor": "Omarchy", "subject": "CN=Omarchy Secure Boot CA, O=Omacom Foundation", "sha256": "B9:B3:AE:F7:3D:D1:B8:03:36:F2:EC:D7:68:A9:6D:76:97:DE:CB:C1:E2:2E:23:C6:F9:31:1C:06:9C:99:73:07", "distroEacCa": true}
     ]
 }

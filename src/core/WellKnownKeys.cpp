@@ -52,12 +52,16 @@ std::optional<WellKnownKeys> WellKnownKeys::fromJson(const QByteArray &json, QSt
         const QJsonObject entry = value.toObject();
         WellKnownKey key{entry.value(u"vendor"_s).toString(),
                          entry.value(u"subject"_s).toString(),
-                         QByteArray::fromHex(entry.value(u"sha256"_s).toString().remove(u':').toLatin1())};
+                         QByteArray::fromHex(entry.value(u"sha256"_s).toString().remove(u':').toLatin1()),
+                         entry.value(u"distroEacCa"_s).toBool()};
         if (key.vendor.isEmpty() || key.subject.isEmpty()) {
             return fail(u"entry %1 lacks a vendor or subject"_s.arg(result.m_keys.size()));
         }
         if (key.sha256.size() != 32 || Certificate::fingerprint(key.sha256) != entry.value(u"sha256"_s).toString().toUpper()) {
             return fail(u"entry %1 (%2) has a malformed sha256"_s.arg(result.m_keys.size()).arg(key.subject));
+        }
+        if (entry.contains(u"distroEacCa"_s) && !entry.value(u"distroEacCa"_s).isBool()) {
+            return fail(u"entry %1 (%2) has a distroEacCa that isn't true or false"_s.arg(result.m_keys.size()).arg(key.subject));
         }
         if (result.findFingerprint(key.sha256)) {
             return fail(u"%1 is listed twice"_s.arg(key.subject));

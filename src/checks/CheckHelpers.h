@@ -31,13 +31,19 @@ inline QString unreadable(const HostEntry &entry)
     return QStringLiteral("Couldn't read %1").arg(entry.path);
 }
 
+// "<first>" or "<first> (+n more)". `items` must not be empty.
+inline QString firstAndCount(const QStringList &items)
+{
+    if (items.size() == 1) {
+        return items.first();
+    }
+    return QStringLiteral("%1 (+%2 more)").arg(items.first()).arg(items.size() - 1);
+}
+
 // "Unrecognised key: <first>" or "Unrecognised keys: <first> (+n more)". `keys` must not be empty.
 inline QString unrecognisedKeys(const QStringList &keys)
 {
-    if (keys.size() == 1) {
-        return QStringLiteral("Unrecognised key: %1").arg(keys.first());
-    }
-    return QStringLiteral("Unrecognised keys: %1 (+%2 more)").arg(keys.first()).arg(keys.size() - 1);
+    return (keys.size() == 1 ? QStringLiteral("Unrecognised key: %1") : QStringLiteral("Unrecognised keys: %1")).arg(firstAndCount(keys));
 }
 
 // Epic's setup steps put lockdown=integrity, sysctl.kernel.kexec_load_disabled=1,

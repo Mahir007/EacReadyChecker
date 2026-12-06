@@ -11,6 +11,9 @@ struct WellKnownKey {
     QString vendor;  // name as Epic publishes it, such as "Fedora Secure Boot CA"
     QString subject; // full certificate subject, for display only
     QByteArray sha256;
+    // A distribution's own CA for its EAC kernel, rather than a vendor Epic names. Such a kernel
+    // only loads modules the distribution signed, so other MOKs don't count when it booted.
+    bool distroEacCa = false;
 };
 
 // Epic's well-known keys (src/data/well-known-keys.json). Certificates are matched by

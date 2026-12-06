@@ -88,8 +88,8 @@ SubCheckResult unsignedModules(const HostSnapshot &snapshot, QJsonArray &rawModu
 
 // Every MOK must be a well-known certificate. shim also copies its built-in vendor certificates
 // into MokListRT, so a stock Fedora or Ubuntu lists its own CA here. Any other entry, including a
-// hash, isn't a well-known key and fails.
-SubCheckResult moksWellKnown(const HostSnapshot &snapshot, QJsonArray &rawEntries)
+// hash, isn't a well-known key and fails, unless a distribution's EAC CA verified the kernel.
+SubCheckResult moksWellKnown(const HostSnapshot &snapshot, const EventLogHelpers::Loaded &eventLog, QJsonArray &rawEntries)
 {
     const QString title = u"Module-signing keys (MOKs) are well-known"_s;
     const QList<HostEntry> variables = snapshot.matches(HostPaths::MokListRt);
@@ -101,6 +101,7 @@ SubCheckResult moksWellKnown(const HostSnapshot &snapshot, QJsonArray &rawEntrie
 
     QStringList vendors;
     QStringList unknown;
+    bool distroEacCaEnrolled = false;
     for (const HostEntry &variable : std::as_const(variables)) {
         const auto data = EfiVariable::data(variable.data);
         const auto entries = data ? EfiSignatureList::parse(*data) : std::nullopt;
@@ -126,6 +127,7 @@ SubCheckResult moksWellKnown(const HostSnapshot &snapshot, QJsonArray &rawEntrie
                 if (!vendors.contains(known->vendor)) {
                     vendors.append(known->vendor);
                 }
+                distroEacCaEnrolled |= known->distroEacCa;
             } else {
                 unknown.append(subject.isEmpty() ? u"certificate %1"_s.arg(Certificate::fingerprint(sha256)) : subject);
             }
@@ -134,6 +136,23 @@ SubCheckResult moksWellKnown(const HostSnapshot &snapshot, QJsonArray &rawEntrie
     }
 
     if (!unknown.isEmpty()) {
+        // Nobara's EAC setup enrolls its other CA and any DKMS or akmods keys as MOKs too, and Epic
+        // accepts it, since its EAC kernel doesn't load modules they signed.
+        if (eventLog.log) {
+            const WellKnownKey *kernelKey = EventLogHelpers::kernelAuthority(*eventLog.log);
+            if (kernelKey && kernelKey->distroEacCa) {
+                QString detail = u"not counted, as %1 signed the kernel: %2"_s.arg(kernelKey->vendor, CheckHelpers::firstAndCount(unknown));
+                if (vendors.isEmpty()) {
+                    detail[0] = detail[0].toUpper();
+                } else {
+                    detail = vendors.join(u", "_s) + u" · "_s + detail;
+                }
+                return {title, CheckStatus::Pass, detail};
+            }
+        } else if (distroEacCaEnrolled) {
+            // Only the event log shows whether that CA verified this kernel.
+            return {title, eventLog.status == CheckStatus::Fail ? CheckStatus::Unknown : eventLog.status, eventLog.detail};
+        }
         return {title, CheckStatus::Fail, CheckHelpers::unrecognisedKeys(unknown)};
     }
     if (vendors.isEmpty()) {
@@ -158,12 +177,13 @@ CheckResult KernelSigningCheck::evaluate(const HostSnapshot &snapshot) const
     QJsonArray authorities;
     QJsonArray moks;
     QJsonArray modules;
+    const EventLogHelpers::Loaded eventLog = EventLogHelpers::load(snapshot);
     result.subChecks = {
-        // shim logs each certificate once, so the authorities that verified GRUB and the kernel
-        // can't be told apart. Every authority of the boot chain is judged.
-        EventLogHelpers::authoritiesWellKnown(snapshot, u"Kernel signed by a well-known key"_s, authorities),
+        // GRUB's key has to be well-known too, so every authority of the boot chain is judged, not
+        // only the kernel's.
+        EventLogHelpers::authoritiesWellKnown(eventLog, u"Kernel signed by a well-known key"_s, authorities),
         unsignedModules(snapshot, modules),
-        moksWellKnown(snapshot, moks),
+        moksWellKnown(snapshot, eventLog, moks),
     };
     result.raw.insert(u"bootAuthorities"_s, authorities);
     result.raw.insert(u"mokList"_s, moks);

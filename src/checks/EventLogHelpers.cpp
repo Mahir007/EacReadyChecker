@@ -70,9 +70,8 @@ Loaded load(const HostSnapshot &snapshot)
     return {std::nullopt, CheckStatus::Unknown, u"Couldn't parse the TPM event log"_s};
 }
 
-SubCheckResult authoritiesWellKnown(const HostSnapshot &snapshot, const QString &title, QJsonArray &raw)
+SubCheckResult authoritiesWellKnown(const Loaded &loaded, const QString &title, QJsonArray &raw)
 {
-    const Loaded loaded = load(snapshot);
     if (!loaded.log) {
         // Without a usable log there's no evidence either way.
         return {title, loaded.status == CheckStatus::Fail ? CheckStatus::Unknown : loaded.status, loaded.detail};
@@ -138,5 +137,26 @@ SubCheckResult authoritiesWellKnown(const HostSnapshot &snapshot, const QString 
         detail += u" · driver key not counted: %1"_s.arg(unknownDrivers.join(u", "_s));
     }
     return {title, CheckStatus::Pass, detail};
+}
+
+const WellKnownKey *kernelAuthority(const TcgEventLog::Log &log)
+{
+    const QList<TcgEventLog::Event> &events = log.events;
+    std::optional<QByteArray> last;
+    for (qsizetype i = 0; i < events.size(); ++i) {
+        const TcgEventLog::Event &event = events[i];
+        if (event.pcr != 7 || event.type != TcgEventLog::EfiVariableAuthority) {
+            continue;
+        }
+        const auto variable = TcgEventLog::variableData(event);
+        if (!variable) {
+            return nullptr;
+        }
+        const auto der = authorityCertificate(variable->data);
+        if (der && !verifiedDriver(events, i)) {
+            last = der;
+        }
+    }
+    return last ? WellKnownKeys::builtIn().findCertificate(*last) : nullptr;
 }
 } // namespace EventLogHelpers

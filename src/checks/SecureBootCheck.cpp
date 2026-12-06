@@ -76,7 +76,7 @@ CheckResult SecureBootCheck::evaluate(const HostSnapshot &snapshot) const
         result.subChecks.append(notInSetupMode(snapshot));
     }
     // Only the keys used for this boot count. db may hold others.
-    result.subChecks.append(EventLogHelpers::authoritiesWellKnown(snapshot, u"Only well-known keys used to boot"_s, authorities));
+    result.subChecks.append(EventLogHelpers::authoritiesWellKnown(EventLogHelpers::load(snapshot), u"Only well-known keys used to boot"_s, authorities));
     result.raw.insert(u"bootAuthorities"_s, authorities);
     CheckHelpers::finishFromSubChecks(result);
     return result;

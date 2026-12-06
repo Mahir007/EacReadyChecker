@@ -70,4 +70,10 @@ inline QByteArray canonicalCertificate()
 {
     return testFile(QStringLiteral("canonical-master-ca.der"));
 }
+
+// On the list as a distribution's EAC CA, from Nobara's nobara-eac-certs package.
+inline QByteArray nobaraEacCertificate()
+{
+    return testFile(QStringLiteral("nobara-eac-ca.der"));
+}
 } // namespace EfiTestData

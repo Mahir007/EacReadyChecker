@@ -61,10 +61,15 @@ private Q_SLOTS:
             u"Omarchy"_s,
         };
         QSet<QString> vendors;
+        QSet<QString> distroEacCas;
         for (const WellKnownKey &key : keys) {
             vendors.insert(key.vendor);
+            if (key.distroEacCa) {
+                distroEacCas.insert(key.vendor);
+            }
         }
         QCOMPARE(vendors, published);
+        QCOMPARE(distroEacCas, (QSet<QString>{u"CachyOS"_s, u"Nobara"_s, u"Omarchy"_s}));
     }
 
     void matchesByFingerprint()
@@ -98,6 +103,13 @@ private Q_SLOTS:
         QVERIFY(keys);
         QCOMPARE(keys->keys().size(), 1);
         QVERIFY(keys->findCertificate(EfiTestData::canonicalCertificate()));
+        QVERIFY(!keys->keys().first().distroEacCa);
+
+        QJsonObject eacCa = key(u"V"_s, u"CN=a"_s, Canonical);
+        eacCa.insert(u"distroEacCa"_s, true);
+        const auto flagged = WellKnownKeys::fromJson(keysJson({eacCa}));
+        QVERIFY(flagged);
+        QVERIFY(flagged->keys().first().distroEacCa);
     }
 
     void fromJsonRejects_data()
@@ -110,6 +122,9 @@ private Q_SLOTS:
         QTest::newRow("short fingerprint") << keysJson({key(u"V"_s, u"CN=a"_s, u"ED:1F"_s)});
         QTest::newRow("not hex") << keysJson({key(u"V"_s, u"CN=a"_s, Canonical.chopped(2) + u"ZZ"_s)});
         QTest::newRow("duplicate") << keysJson({key(u"V"_s, u"CN=a"_s, Canonical), key(u"W"_s, u"CN=b"_s, Canonical)});
+        QJsonObject eacCa = key(u"V"_s, u"CN=a"_s, Canonical);
+        eacCa.insert(u"distroEacCa"_s, u"yes"_s);
+        QTest::newRow("distroEacCa not a boolean") << keysJson({eacCa});
     }
     void fromJsonRejects()
     {

@@ -305,6 +305,9 @@ private Q_SLOTS:
         }
         QTest::newRow("mok: malformed") << signing << mok(known + "x") << moks << u"unknown"_s << u"Couldn't parse MokListRT"_s;
         QTest::newRow("mok: no attributes") << signing << Files{{mokList, "\x06"}} << moks << u"unknown"_s << u"Couldn't parse MokListRT"_s;
+        const QByteArray eacCa = EfiTestData::x509(EfiTestData::nobaraEacCertificate());
+        QTest::newRow("mok: distro EAC CA") << signing << mok(known + eacCa) << moks << u"pass"_s << u"Canonical Ltd. Master Certificate Authority, Nobara"_s;
+        QTest::newRow("mok: distro EAC CA, unknown key") << signing << mok(known + eacCa + unknown) << moks << u"needs-admin"_s << u"Needs admin access"_s;
     }
 
     void evaluate() { verify(false); }
@@ -438,6 +441,30 @@ private Q_SLOTS:
         QTest::newRow("authorities: no log") << sb << Files{} << usedToBoot << u"unknown"_s << u"No TPM event log"_s;
         QTest::newRow("authorities: legacy log") << signing << Files{{HostPaths::EventLog, legacy}} << kernelSigned << u"unknown"_s
                                                  << u"old SHA-1-only format"_s;
+
+        // Nobara's EAC setup: Fedora's shim, with GRUB and the kernel signed by the Nobara EAC CA,
+        // which is enrolled as a MOK next to keys that aren't well-known.
+        const QString moks = u"Module-signing keys (MOKs) are well-known"_s;
+        const QString mokList = u"/sys/firmware/efi/efivars/MokListRT-"_s + HostPaths::ShimLockGuid;
+        const QByteArray eacCa = EfiTestData::nobaraEacCertificate();
+        const auto mok = [&](const QList<QByteArray> &certificates) {
+            QByteArray data;
+            for (const QByteArray &der : certificates) {
+                data += EfiTestData::x509(der);
+            }
+            return Files{{mokList, EfiTestData::variable(data)}};
+        };
+        const Files enrolled = mok({known, eacCa, unknown});
+        QTest::newRow("mok: distro EAC CA signed the kernel")
+            << signing << withEventLog(grubBoot(known, eacCa), enrolled) << moks << u"pass"_s
+            << u"Canonical Ltd. Master Certificate Authority, Nobara · not counted, as Nobara signed the kernel: CN=EACheck test MOK, O=EACheck tests"_s;
+        QTest::newRow("mok: distro EAC CA signed the kernel, only unknown keys")
+            << signing << withEventLog(grubBoot(known, eacCa), mok({unknown, unknown})) << moks << u"pass"_s
+            << u"Not counted, as Nobara signed the kernel: CN=EACheck test MOK, O=EACheck tests (+1 more)"_s;
+        QTest::newRow("mok: distro EAC CA signed shim only")
+            << signing << withEventLog(grubBoot(eacCa, known), enrolled) << moks << u"fail"_s << u"Unrecognised key: CN=EACheck test MOK"_s;
+        QTest::newRow("mok: distro EAC CA, no log") << signing << enrolled << moks << u"unknown"_s << u"No TPM event log"_s;
+        QTest::newRow("mok: unknown key, no log") << signing << mok({known, unknown}) << moks << u"fail"_s << u"Unrecognised key: CN=EACheck test MOK"_s;
     }
     void evaluateElevated() { verify(true); }
 
