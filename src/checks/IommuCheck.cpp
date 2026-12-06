@@ -12,9 +12,24 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-// SMBIOS chassis types exempt from the IOMMU requirement.
-constexpr int ChassisHandHeld = 11;
-constexpr int ChassisTablet = 30;
+// Epic only exempts handhelds and doesn't say how to tell one, so each SMBIOS chassis type a
+// handheld might report counts: Hand Held, Tablet, Convertible and Detachable. Returns the kind of
+// machine for the detail, or an empty string if the type isn't exempt.
+QString exemptChassis(int type)
+{
+    switch (type) {
+    case 11:
+        return u"handhelds"_s;
+    case 30:
+        return u"tablets"_s;
+    case 31:
+        return u"convertibles"_s;
+    case 32:
+        return u"detachables"_s;
+    default:
+        return {};
+    }
+}
 
 const QString Amd = u"AuthenticAMD"_s;
 
@@ -190,13 +205,14 @@ CheckResult IommuCheck::evaluate(const HostSnapshot &snapshot) const
         result.raw.insert(HostPaths::CpuInfo, vendor ? QJsonObject{{u"vendor_id"_s, *vendor}} : QJsonObject());
     }
 
-    // Handhelds and tablets are exempt. Missing DMI data means no exemption.
+    // Missing DMI data means no exemption.
     const HostEntry chassis = snapshot.file(HostPaths::ChassisType);
     bool isNumber = false;
     const int chassisType = chassis.ok() ? chassis.trimmed().toInt(&isNumber) : 0;
-    if (isNumber && (chassisType == ChassisHandHeld || chassisType == ChassisTablet)) {
+    const QString exempt = isNumber ? exemptChassis(chassisType) : QString();
+    if (!exempt.isEmpty()) {
         result.status = CheckStatus::NotRequired;
-        result.detail = chassisType == ChassisHandHeld ? u"Not required on handhelds"_s : u"Not required on tablets"_s;
+        result.detail = u"Not required on %1"_s.arg(exempt);
         return result;
     }
 

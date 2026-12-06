@@ -56,7 +56,7 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 | TPM 2.0 | There is a TPM and it's version 2.0. |
 | Secure Boot | Secure Boot is on, the firmware isn't in setup mode, and only well-known keys were used to boot. |
 | Measured boot | Replaying the TPM event log gives the TPM's PCR values, and the boot manager measured the kernel. |
-| IOMMU | The IOMMU is on, passthrough is off, and the kernel command line has `iommu.passthrough=0`, plus `intel_iommu=on` if the CPU isn't AMD's. On an AMD CPU, the IOMMU has to be AMD's. Machines whose firmware reports a handheld or tablet chassis don't need it. |
+| IOMMU | The IOMMU is on, passthrough is off, and the kernel command line has `iommu.passthrough=0`, plus `intel_iommu=on` if the CPU isn't AMD's. On an AMD CPU, the IOMMU has to be AMD's. Machines whose firmware reports a handheld, tablet, convertible or detachable chassis don't need it. |
 | Kernel lockdown (integrity) | Lockdown is in integrity or confidentiality mode, and the kernel command line has `lockdown=integrity` or `lockdown=confidentiality`. |
 | Kexec disabled | `kexec_load_disabled` is 1 and the kernel command line has `sysctl.kernel.kexec_load_disabled=1`. |
 | BPF LSM | BPF is one of the active LSMs. |

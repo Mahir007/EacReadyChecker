@@ -159,7 +159,11 @@ private Q_SLOTS:
                                          << u"Not required on handhelds"_s;
         QTest::newRow("iommu: tablet") << iommu << Files{{HostPaths::ChassisType, "30\n"}} << QString() << u"not-required"_s << u"Not required on tablets"_s;
         QTest::newRow("iommu: notebook, none") << iommu << Files{{HostPaths::ChassisType, "10\n"}} << QString() << u"fail"_s << u"No IOMMU found"_s;
-        QTest::newRow("iommu: convertible, none") << iommu << Files{{HostPaths::ChassisType, "31\n"}} << QString() << u"fail"_s << u"No IOMMU found"_s;
+        QTest::newRow("iommu: convertible") << iommu << Files{{HostPaths::ChassisType, "31\n"}} << QString() << u"not-required"_s
+                                            << u"Not required on convertibles"_s;
+        QTest::newRow("iommu: detachable") << iommu << Files{{HostPaths::ChassisType, "32\n"}} << QString() << u"not-required"_s
+                                           << u"Not required on detachables"_s;
+        QTest::newRow("iommu: IoT gateway, none") << iommu << Files{{HostPaths::ChassisType, "33\n"}} << QString() << u"fail"_s << u"No IOMMU found"_s;
         {
             Files files = withIommu({});
             files.insert(u"/sys/kernel/iommu_groups/1/type"_s, "identity\n");
