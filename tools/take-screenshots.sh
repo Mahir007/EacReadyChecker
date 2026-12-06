@@ -152,6 +152,6 @@ shot() {
 }
 shot ready.png breeze 0 fedora-ready --elevate
 shot needs-admin.png breeze 0 fedora-ready
-shot not-ready.png breeze 1 fedora44-vmware-akmods --elevate
+shot not-ready.png breeze 0 fedora44-vmware-akmods --elevate
 shot readme/needs-admin.png darkly 0 fedora-ready
 shot readme/ready-dark.png darkly-dark 0 fedora-ready --elevate
