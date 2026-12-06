@@ -1,5 +1,5 @@
 {
-    "description": "Lockdown in confidentiality mode, which the requirement does not allow, plus an unsigned module loaded (taint E).",
+    "description": "Lockdown in confidentiality mode, set on the kernel command line, plus an unsigned module loaded (taint E).",
     "synthetic": true,
     "checks": {
         "kernel-signing": "fail",
@@ -7,7 +7,7 @@
         "secure-boot": "needs-admin",
         "measured-boot": "needs-admin",
         "iommu": "fail",
-        "lockdown": "fail",
+        "lockdown": "pass",
         "kexec": "fail",
         "bpf-lsm": "pass"
     },
@@ -17,7 +17,7 @@
         "secure-boot": "unknown",
         "measured-boot": "fail",
         "iommu": "fail",
-        "lockdown": "fail",
+        "lockdown": "pass",
         "kexec": "fail",
         "bpf-lsm": "pass"
     }

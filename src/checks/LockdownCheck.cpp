@@ -54,7 +54,8 @@ CheckResult LockdownCheck::evaluate(const HostSnapshot &snapshot) const
         result.detail = u"Lockdown is off"_s;
         return result;
     }
-    if (mode != u"integrity") {
+    // Confidentiality mode blocks everything integrity mode does, and more.
+    if (mode != u"integrity" && mode != u"confidentiality") {
         result.status = CheckStatus::Fail;
         result.detail = u"Lockdown is in %1 mode"_s.arg(mode);
         return result;
@@ -67,10 +68,12 @@ CheckResult LockdownCheck::evaluate(const HostSnapshot &snapshot) const
         result.detail = CheckHelpers::unreadable(cmdline);
         return result;
     }
-    const QStringList missing = CheckHelpers::missingFromCmdline(KernelCmdline::parse(cmdline.data), {u"lockdown=integrity"_s});
-    if (!missing.isEmpty()) {
+    // Unlike most parameters, the kernel doesn't take the last lockdown=. Each valid one can only
+    // raise the level, and it ignores any other value.
+    const QStringList values = KernelCmdline::parse(cmdline.data).values(u"lockdown");
+    if (!values.contains(u"integrity") && !values.contains(u"confidentiality")) {
         result.status = CheckStatus::Fail;
-        result.detail = CheckHelpers::notOnCmdline(missing);
+        result.detail = CheckHelpers::notOnCmdline({u"lockdown=integrity"_s});
         return result;
     }
     result.status = CheckStatus::Pass;

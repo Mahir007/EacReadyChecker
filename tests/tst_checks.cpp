@@ -251,8 +251,28 @@ private Q_SLOTS:
                                                                  << QString() << u"fail"_s << u"lockdown=integrity isn't on the kernel command line"_s;
         QTest::newRow("lockdown: integrity, no cmdline")
             << lockdown << Files{{HostPaths::Lockdown, integrity}} << QString() << u"unknown"_s << u"Couldn't read /proc/cmdline"_s;
-        QTest::newRow("lockdown: confidentiality") << lockdown << Files{{HostPaths::Lockdown, "none integrity [confidentiality]\n"}} << QString() << u"fail"_s
-                                                   << u"Lockdown is in confidentiality mode"_s;
+        const QByteArray confidentiality("none integrity [confidentiality]\n");
+        QTest::newRow("lockdown: confidentiality") << lockdown
+                                                   << Files{{HostPaths::Lockdown, confidentiality}, {HostPaths::Cmdline, "ro lockdown=confidentiality"}}
+                                                   << QString() << u"pass"_s << QString();
+        QTest::newRow("lockdown: confidentiality, not on the cmdline") << lockdown << Files{{HostPaths::Lockdown, confidentiality}, {HostPaths::Cmdline, "ro"}}
+                                                                       << QString() << u"fail"_s << u"lockdown=integrity isn't on the kernel command line"_s;
+        // Raised at runtime through /sys/kernel/security/lockdown.
+        QTest::newRow("lockdown: integrity on the cmdline, confidentiality mode")
+            << lockdown << Files{{HostPaths::Lockdown, confidentiality}, {HostPaths::Cmdline, "ro lockdown=integrity"}} << QString() << u"pass"_s << QString();
+        // The kernel keeps the highest valid level, not the last value.
+        QTest::newRow("lockdown: invalid value after integrity")
+            << lockdown << Files{{HostPaths::Lockdown, integrity}, {HostPaths::Cmdline, "lockdown=integrity lockdown=bogus"}} << QString() << u"pass"_s
+            << QString();
+        QTest::newRow("lockdown: integrity after confidentiality")
+            << lockdown << Files{{HostPaths::Lockdown, confidentiality}, {HostPaths::Cmdline, "lockdown=confidentiality lockdown=integrity"}} << QString()
+            << u"pass"_s << QString();
+        QTest::newRow("lockdown: lockdown=none") << lockdown << Files{{HostPaths::Lockdown, integrity}, {HostPaths::Cmdline, "ro lockdown=none"}} << QString()
+                                                 << u"fail"_s << u"lockdown=integrity isn't"_s;
+        QTest::newRow("lockdown: lockdown=Integrity") << lockdown << Files{{HostPaths::Lockdown, integrity}, {HostPaths::Cmdline, "ro lockdown=Integrity"}}
+                                                      << QString() << u"fail"_s << u"lockdown=integrity isn't"_s;
+        QTest::newRow("lockdown: integrity after --") << lockdown << Files{{HostPaths::Lockdown, integrity}, {HostPaths::Cmdline, "ro -- lockdown=integrity"}}
+                                                      << QString() << u"fail"_s << u"lockdown=integrity isn't"_s;
         QTest::newRow("lockdown: none") << lockdown << Files{{HostPaths::Lockdown, "[none] integrity confidentiality\n"}} << QString() << u"fail"_s << u"off"_s;
         QTest::newRow("lockdown: LSM not active") << lockdown << Files{{HostPaths::Lsm, lsm}} << QString() << u"fail"_s << u"Lockdown LSM isn't active"_s;
         QTest::newRow("lockdown: no securityfs") << lockdown << Files{} << QString() << u"unknown"_s << u"securityfs"_s;
