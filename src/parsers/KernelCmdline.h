@@ -25,7 +25,7 @@ public:
     bool contains(QStringView name) const;
     // Values of every `name=value` in command-line order.
     QStringList values(QStringView name) const;
-    // The value of the last `name=value`, which is the one the kernel uses.
+    // The value of the last `name=value`. The kernel uses that one for most parameters.
     std::optional<QString> last(QStringView name) const;
 
     // As kstrtobool() reads it: 1, y, Y and on are true, 0, n, N and off are false.

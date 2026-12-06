@@ -136,8 +136,8 @@ SubCheckResult moksWellKnown(const HostSnapshot &snapshot, const EventLogHelpers
     }
 
     if (!unknown.isEmpty()) {
-        // Nobara's EAC setup enrolls its other CA and any DKMS or akmods keys as MOKs too, and Epic
-        // accepts it, since its EAC kernel doesn't load modules they signed.
+        // Nobara's EAC setup, which Epic links to, enrolls Nobara's other CA and any DKMS or akmods
+        // keys as MOKs too. Nobara says its EAC kernel only loads drivers Nobara signed for it.
         if (eventLog.log) {
             const WellKnownKey *kernelKey = EventLogHelpers::kernelAuthority(*eventLog.log);
             if (kernelKey && kernelKey->distroEacCa) {

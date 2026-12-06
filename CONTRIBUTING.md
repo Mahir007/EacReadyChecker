@@ -187,8 +187,8 @@ GNOME, `QT_WAYLAND_DECORATION=adwaita` gives Qt's own title bar instead of the b
 `src/data/well-known-keys.json` lists keys by SHA-256 fingerprint. Each one needs two independent
 sources, recorded in [docs/well-known-keys.md](docs/well-known-keys.md).
 `tools/shim-vendor-certs.py SHIMX64.EFI` prints the fingerprint and subject of every certificate a
-shim trusts. It needs `objcopy` and `openssl`. For a distro that boots without shim, the CA comes
-from a package, and `sbverify --cert` checks that the signed boot loader chains to it.
+shim trusts. It needs `objcopy` and `openssl`. A CA that isn't built into a shim comes from the
+distro's package, and `sbverify --cert` checks that the distro's signed boot loader chains to it.
 
 ## Adding a Qt release
 

@@ -6,7 +6,7 @@ boot with a CA of their own, from none of the vendors Epic names.
 `src/data/well-known-keys.json` is EACheck's own list of all of them. Each certificate was taken
 from two places that don't depend on each other, and was only added when both copies had the same
 SHA-256. They were last checked on 2026-10-26, and the CachyOS, Nobara and Omarchy ones on
-2026-12-05.
+2026-12-06.
 
 For a distro, the first copy is the certificate built into its signed shim, in the `.vendor_cert`
 section, which `tools/shim-vendor-certs.py` prints. The second is the one the distro sent to
@@ -51,15 +51,18 @@ MOKs: "ublue kernel" signs the kernels and "ublue akmods" the kernel modules. Th
 have `*.der.test` keys for CI, which aren't on the list.
 
 CachyOS and Omarchy don't boot through shim. Their setup adds the CA to the firmware's `db`, next
-to the owner's own keys, and boots a systemd-boot and kernel signed by it. CachyOS signs only its
-`linux-cachyos-eac` kernel with it. Nobara boots Fedora's shim and enrolls its CA as a MOK.
+to the owner's own keys, and boots a systemd-boot and kernel signed by it. Of CachyOS's kernels,
+only `linux-cachyos-eac` is signed with it. Nobara boots Fedora's shim and enrolls its CA as a MOK.
 
 Nobara has a second CA, `CN=Nobara Secure Boot CA`, which signs its normal kernel. Nobara says EAC
 only accepts the kernel signed by the EAC CA, so the second one isn't on the list. Its setup enrolls
-both as MOKs, next to any DKMS or akmods keys, and Nobara says the EAC kernel only loads drivers
-Nobara signed, even when such a key is enrolled. So when one of these three CAs signed the kernel,
-MOKs that aren't on the list don't count. These entries have `"distroEacCa": true` in the JSON file. EACheck takes the kernel's key to
-be the last one in the TPM event log, since the firmware and shim log each key once.
+both as MOKs, next to any DKMS or akmods keys.
+
+Nobara says its EAC kernel only loads drivers Nobara signed, even when such keys are enrolled.
+CachyOS and Omarchy say the same of their EAC kernels. So when one of these three CAs signed the
+kernel, MOKs that aren't on the list don't count. These entries have `"distroEacCa": true` in the
+JSON file. EACheck takes the kernel's key to be the last one in the TPM event log, since the
+firmware and shim log each key once.
 
 Epic doesn't name these, so they aren't on the list either: Microsoft Windows Production PCA 2011
 and Windows UEFI CA 2023, which sign Windows; Microsoft Option ROM UEFI CA 2023, which signs

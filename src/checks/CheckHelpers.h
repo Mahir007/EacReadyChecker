@@ -46,11 +46,12 @@ inline QString unrecognisedKeys(const QStringList &keys)
     return (keys.size() == 1 ? QStringLiteral("Unrecognised key: %1") : QStringLiteral("Unrecognised keys: %1")).arg(firstAndCount(keys));
 }
 
-// Epic's setup steps put lockdown=integrity, sysctl.kernel.kexec_load_disabled=1,
-// iommu.passthrough=0 and intel_iommu=on on the kernel command line for every distribution, even
-// where the kernel already behaves that way by default, and EAC looks for them there. Returns the
-// ones out of `params` ("name=value") that the command line doesn't set. A parameter given more
-// than once counts with its last value, as in the kernel.
+// Epic's setup steps for Fedora, Debian and Ubuntu put lockdown=integrity,
+// sysctl.kernel.kexec_load_disabled=1, iommu.passthrough=0 and intel_iommu=on on the kernel command
+// line, and so do Bazzite's, CachyOS's and Nobara's own setups, even where the kernel already
+// behaves that way by default. EAC looks for them there. Returns the ones out of `params`
+// ("name=value") that the command line doesn't set. A parameter given more than once counts with
+// its last value.
 inline QStringList missingFromCmdline(const KernelCmdline &cmdline, const QStringList &params)
 {
     QStringList missing;

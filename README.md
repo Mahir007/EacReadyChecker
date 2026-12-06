@@ -52,7 +52,7 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 | Requirement | Passes when |
 | --- | --- |
-| Signed kernel & kernel modules | The keys that verified the boot chain are well-known, no unsigned module has been loaded, and every enrolled Machine Owner Key (MOK) is well-known. MOKs don't count when the CachyOS, Nobara or Omarchy CA signed the kernel. |
+| Signed kernel & kernel modules | The keys that verified the boot chain are well-known, no unsigned module has been loaded, and every enrolled Machine Owner Key (MOK) is well-known. MOKs that aren't well-known are allowed when the CachyOS, Nobara or Omarchy CA signed the kernel. |
 | TPM 2.0 | There is a TPM and it's version 2.0. |
 | Secure Boot | Secure Boot is on, the firmware isn't in setup mode, and only well-known keys were used to boot. |
 | Measured boot | Replaying the TPM event log gives the TPM's PCR values, and the boot manager measured the kernel. |
