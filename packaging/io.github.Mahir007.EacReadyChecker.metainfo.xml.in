@@ -44,16 +44,16 @@
 
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/714f12717a7e1b9d8a8f33ac9eb01bd4e010aca2/docs/screenshots/ready.png</image>
+      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/6fc63efaa16cac59a8ed7de0e24ce8a9ef4b7aaa/docs/screenshots/ready.png</image>
       <caption>A machine that meets every requirement</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/714f12717a7e1b9d8a8f33ac9eb01bd4e010aca2/docs/screenshots/needs-admin.png</image>
+      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/6fc63efaa16cac59a8ed7de0e24ce8a9ef4b7aaa/docs/screenshots/needs-admin.png</image>
       <caption>Before admin access, the checks that need it are marked</caption>
     </screenshot>
     <screenshot>
-      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/714f12717a7e1b9d8a8f33ac9eb01bd4e010aca2/docs/screenshots/not-ready.png</image>
-      <caption>A machine that isn't ready, with the failing requirement opened</caption>
+      <image>https://raw.githubusercontent.com/Mahir007/EacReadyChecker/6fc63efaa16cac59a8ed7de0e24ce8a9ef4b7aaa/docs/screenshots/not-ready.png</image>
+      <caption>A machine that isn't ready, with the reason under each failing requirement</caption>
     </screenshot>
   </screenshots>
 
