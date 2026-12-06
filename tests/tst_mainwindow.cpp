@@ -428,7 +428,7 @@ private Q_SLOTS:
         QAccessibleInterface *row = QAccessible::queryAccessibleInterface(iommu);
         QVERIFY(row);
         QCOMPARE(row->role(), QAccessible::ListItem);
-        QCOMPARE(row->text(QAccessible::Name), u"IOMMU: Fail. iommu.passthrough=0 and intel_iommu=on aren't on the kernel command line"_s);
+        QCOMPARE(row->text(QAccessible::Name), u"IOMMU: Fail. iommu.passthrough=0 isn't on the kernel command line"_s);
         QVERIFY(row->state().focusable);
         QVERIFY(row->state().expandable && row->state().collapsed && !row->state().expanded);
         QAccessibleActionInterface *actions = row->actionInterface();

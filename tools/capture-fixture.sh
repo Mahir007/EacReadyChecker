@@ -48,6 +48,7 @@ efi_global=8be4df61-93ca-11d2-aa0d-00e098032b8c
 shim_lock=605dab50-e046-4300-abb6-3dd810dd8b23
 
 copy /proc/cmdline
+copy /proc/cpuinfo
 copy /proc/sys/kernel/tainted
 copy /proc/modules
 copy /proc/sys/kernel/kexec_load_disabled

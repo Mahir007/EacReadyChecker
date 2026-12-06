@@ -56,7 +56,7 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 | TPM 2.0 | There is a TPM and it's version 2.0. |
 | Secure Boot | Secure Boot is on, the firmware isn't in setup mode, and only well-known keys were used to boot. |
 | Measured boot | Replaying the TPM event log gives the TPM's PCR values, and the boot manager measured the kernel. |
-| IOMMU | The IOMMU is on, passthrough is off, and the kernel command line has `iommu.passthrough=0` and `intel_iommu=on`. Machines whose firmware reports a handheld or tablet chassis don't need it. |
+| IOMMU | The IOMMU is on, passthrough is off, and the kernel command line has `iommu.passthrough=0`, plus `intel_iommu=on` if the CPU isn't AMD's. On an AMD CPU, the IOMMU has to be AMD's. Machines whose firmware reports a handheld or tablet chassis don't need it. |
 | Kernel lockdown (integrity) | Lockdown is in integrity mode and the kernel command line has `lockdown=integrity`. Confidentiality mode fails. |
 | Kexec disabled | `kexec_load_disabled` is 1 and the kernel command line has `sysctl.kernel.kexec_load_disabled=1`. |
 | BPF LSM | BPF is one of the active LSMs. |
@@ -64,6 +64,7 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 The kernel command line parameters are the ones in Epic's
 [setup steps](https://www.easy.ac/support/articles#linux-setup). They're needed even where the
 kernel already works that way, such as lockdown that Secure Boot turns on in Fedora and Ubuntu.
+Epic's steps also add `intel_iommu=on` on AMD CPUs, where the kernel ignores it.
 
 Epic names the vendors whose keys count as well-known but hasn't published the certificates. It
 has also tested CachyOS and Omarchy and links to Nobara's setup steps, which boot with CAs of their

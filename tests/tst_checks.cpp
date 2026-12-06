@@ -62,9 +62,10 @@ QList<TcgTestData::Event> grubBoot(const QByteArray &shimAuthority, const QByteA
     };
 }
 
-// A working IOMMU with two translated groups.
+// A working Intel IOMMU with two translated groups.
 Files withIommu(Files files)
 {
+    files.insert(HostPaths::CpuInfo, "processor\t: 0\nvendor_id\t: GenuineIntel\n");
     files.insert(u"/sys/class/iommu/dmar0/"_s, {});
     files.insert(u"/sys/kernel/iommu_groups/0/type"_s, "DMA-FQ\n");
     files.insert(u"/sys/kernel/iommu_groups/1/type"_s, "DMA\n");
@@ -205,6 +206,40 @@ private Q_SLOTS:
         QTest::newRow("iommu: dashes in names") << iommu << cmdline("iommu.passthrough=0 intel-iommu=on") << QString() << u"pass"_s << QString();
         QTest::newRow("iommu: settings after --") << iommu << cmdline("ro -- iommu.passthrough=0 intel_iommu=on") << QString() << u"fail"_s
                                                   << u"aren't on the kernel command line"_s;
+        {
+            Files files = withIommu({});
+            files.remove(HostPaths::CpuInfo);
+            QTest::newRow("iommu: no cpuinfo") << iommu << files << u"Kernel command line"_s << u"unknown"_s << u"Couldn't read /proc/cpuinfo"_s;
+            files.insert(HostPaths::Cmdline, "intel_iommu=on\n");
+            QTest::newRow("iommu: no cpuinfo, no iommu.passthrough=0")
+                << iommu << files << QString() << u"fail"_s << u"iommu.passthrough=0 isn't on the kernel command line"_s;
+            files.insert(HostPaths::CpuInfo, "processor\t: 0\n");
+            files.insert(HostPaths::Cmdline, "iommu.passthrough=0\n");
+            QTest::newRow("iommu: no vendor_id") << iommu << files << u"Kernel command line"_s << u"unknown"_s << u"No vendor_id in /proc/cpuinfo"_s;
+        }
+        {
+            // The kernel has no amd_iommu=on, and the AMD IOMMU is on by default.
+            const auto amd = [](const QByteArray &line) {
+                Files files = withIommu({});
+                files.insert(HostPaths::CpuInfo, "processor\t: 0\nvendor_id\t: AuthenticAMD\n");
+                files.remove(u"/sys/class/iommu/dmar0/"_s);
+                files.insert(u"/sys/class/iommu/ivhd0/"_s, {});
+                files.insert(HostPaths::Cmdline, line);
+                return files;
+            };
+            QTest::newRow("iommu: AMD") << iommu << amd("ro iommu.passthrough=0") << QString() << u"pass"_s << QString();
+            QTest::newRow("iommu: AMD, with intel_iommu=on") << iommu << amd("ro iommu.passthrough=0 intel_iommu=on") << QString() << u"pass"_s << QString();
+            QTest::newRow("iommu: AMD, nothing on the cmdline")
+                << iommu << amd("ro quiet") << QString() << u"fail"_s << u"iommu.passthrough=0 isn't on the kernel command line"_s;
+            // The kernel ignores amd_iommu=pt.
+            QTest::newRow("iommu: AMD, amd_iommu=pt") << iommu << amd("ro iommu.passthrough=0 amd_iommu=pt") << QString() << u"pass"_s << QString();
+            Files files = amd("ro iommu.passthrough=0");
+            files.remove(u"/sys/class/iommu/ivhd0/"_s);
+            files.insert(u"/sys/class/iommu/dmar0/"_s, {});
+            QTest::newRow("iommu: AMD, only an Intel IOMMU") << iommu << files << QString() << u"fail"_s << u"No AMD IOMMU found, only dmar0"_s;
+            files.remove(u"/sys/class/iommu/dmar0/"_s);
+            QTest::newRow("iommu: AMD, none") << iommu << files << QString() << u"fail"_s << u"No AMD IOMMU found (off in the firmware or the kernel)"_s;
+        }
 
         const QString lockdown = u"lockdown"_s;
         const QByteArray lsm("capability,yama,bpf");

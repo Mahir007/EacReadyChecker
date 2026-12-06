@@ -3,6 +3,11 @@
 #include "Checks.h"
 #include "parsers/KernelCmdline.h"
 
+#include <QJsonObject>
+
+#include <algorithm>
+#include <optional>
+
 using namespace Qt::StringLiterals;
 
 namespace
@@ -10,6 +15,24 @@ namespace
 // SMBIOS chassis types exempt from the IOMMU requirement.
 constexpr int ChassisHandHeld = 11;
 constexpr int ChassisTablet = 30;
+
+const QString Amd = u"AuthenticAMD"_s;
+
+// The vendor_id in /proc/cpuinfo, such as "GenuineIntel", or nullopt if there isn't one.
+std::optional<QString> cpuVendor(const HostEntry &cpuinfo)
+{
+    if (!cpuinfo.ok()) {
+        return std::nullopt;
+    }
+    const QList<QByteArray> lines = cpuinfo.data.split('\n');
+    for (const QByteArray &line : lines) {
+        const qsizetype colon = line.indexOf(':');
+        if (colon > 0 && line.left(colon).trimmed() == "vendor_id") {
+            return QString::fromUtf8(line.mid(colon + 1).trimmed());
+        }
+    }
+    return std::nullopt;
+}
 
 QStringList names(const QList<HostEntry> &entries)
 {
@@ -22,12 +45,20 @@ QStringList names(const QList<HostEntry> &entries)
     return out;
 }
 
-SubCheckResult enabled(const HostSnapshot &snapshot)
+SubCheckResult enabled(const HostSnapshot &snapshot, bool amd)
 {
     const QString title = u"IOMMU active"_s;
     const QStringList units = names(snapshot.matches(HostRequest::list(HostPaths::IommuDevices)));
     if (units.isEmpty()) {
-        return {title, CheckStatus::Fail, u"No IOMMU found (off in the firmware or the kernel)"_s};
+        return {title,
+                CheckStatus::Fail,
+                amd ? u"No AMD IOMMU found (off in the firmware or the kernel)"_s : u"No IOMMU found (off in the firmware or the kernel)"_s};
+    }
+    // AMD's IOMMU driver names its units ivhd0, ivhd1 and so on.
+    if (amd && !std::any_of(units.begin(), units.end(), [](const QString &unit) {
+            return unit.startsWith(u"ivhd");
+        })) {
+        return {title, CheckStatus::Fail, u"No AMD IOMMU found, only %1"_s.arg(units.join(u", "_s))};
     }
     return {title, CheckStatus::Pass, units.join(u", "_s)};
 }
@@ -84,7 +115,7 @@ SubCheckResult groupTypes(const HostSnapshot &snapshot)
     return {title, CheckStatus::Pass, {}};
 }
 
-SubCheckResult cmdlineSettings(const HostSnapshot &snapshot)
+SubCheckResult cmdlineSettings(const HostSnapshot &snapshot, const std::optional<QString> &vendor)
 {
     const QString title = u"Kernel command line"_s;
     const HostEntry cmdline = snapshot.file(HostPaths::Cmdline);
@@ -120,10 +151,18 @@ SubCheckResult cmdlineSettings(const HostSnapshot &snapshot)
     if (passthrough) {
         return {title, CheckStatus::Fail, u"Passthrough requested (%1)"_s.arg(why)};
     }
-    // Epic's setup steps add intel_iommu=on on AMD too, where the kernel ignores it.
-    const QStringList missing = CheckHelpers::missingFromCmdline(parsed, {u"iommu.passthrough=0"_s, u"intel_iommu=on"_s});
+    // Epic's setup steps add intel_iommu=on on AMD CPUs too, where the kernel ignores it.
+    QStringList required{u"iommu.passthrough=0"_s};
+    if (vendor && *vendor != Amd) {
+        required.append(u"intel_iommu=on"_s);
+    }
+    const QStringList missing = CheckHelpers::missingFromCmdline(parsed, required);
     if (!missing.isEmpty()) {
         return {title, CheckStatus::Fail, CheckHelpers::notOnCmdline(missing)};
+    }
+    if (!vendor) {
+        const HostEntry cpuinfo = snapshot.file(HostPaths::CpuInfo);
+        return {title, CheckStatus::Unknown, cpuinfo.ok() ? u"No vendor_id in /proc/cpuinfo"_s : CheckHelpers::unreadable(cpuinfo)};
     }
     return {title, CheckStatus::Pass, {}};
 }
@@ -137,12 +176,19 @@ QList<HostRequest> IommuCheck::requests() const
         HostRequest::list(HostPaths::IommuGroups),
         HostRequest::read(HostPaths::IommuGroupTypes),
         HostRequest::read(HostPaths::Cmdline),
+        HostRequest::read(HostPaths::CpuInfo),
     };
 }
 
 CheckResult IommuCheck::evaluate(const HostSnapshot &snapshot) const
 {
     CheckResult result;
+    // Only the vendor goes in the report, not the whole file.
+    const HostEntry cpuinfo = snapshot.file(HostPaths::CpuInfo);
+    const std::optional<QString> vendor = cpuVendor(cpuinfo);
+    if (cpuinfo.ok()) {
+        result.raw.insert(HostPaths::CpuInfo, vendor ? QJsonObject{{u"vendor_id"_s, *vendor}} : QJsonObject());
+    }
 
     // Handhelds and tablets are exempt. Missing DMI data means no exemption.
     const HostEntry chassis = snapshot.file(HostPaths::ChassisType);
@@ -157,14 +203,14 @@ CheckResult IommuCheck::evaluate(const HostSnapshot &snapshot) const
     // Groups need an IOMMU, and group types need groups. A sub-check whose precondition failed is
     // left out rather than failed again for the same reason. The command line is checked anyway:
     // what it sets is a separate problem.
-    result.subChecks = {enabled(snapshot)};
+    result.subChecks = {enabled(snapshot, vendor == Amd)};
     if (result.subChecks.last().status == CheckStatus::Pass) {
         result.subChecks.append(groups(snapshot));
         if (result.subChecks.last().status == CheckStatus::Pass) {
             result.subChecks.append(groupTypes(snapshot));
         }
     }
-    result.subChecks.append(cmdlineSettings(snapshot));
+    result.subChecks.append(cmdlineSettings(snapshot, vendor));
     CheckHelpers::finishFromSubChecks(result);
     return result;
 }
