@@ -43,7 +43,9 @@ private Q_SLOTS:
         const QList<WellKnownKey> &keys = WellKnownKeys::builtIn().keys();
         QVERIFY(!keys.isEmpty());
 
-        // Every vendor Epic names has at least one certificate, and no other vendor appears.
+        // Every vendor Epic names has at least one certificate, and so does every distribution Epic
+        // tested or links setup steps for whose boot chain is signed by a key of its own. No other
+        // vendor appears.
         const QSet<QString> published{
             u"Canonical Ltd. Master Certificate Authority"_s,
             u"Fedora Secure Boot CA"_s,
@@ -54,6 +56,9 @@ private Q_SLOTS:
             u"Rocky Linux Secure Boot Root CA"_s,
             u"Microsoft UEFI CA"_s,
             u"AlmaLinux Secure Boot CA"_s,
+            u"CachyOS"_s,
+            u"Nobara"_s,
+            u"Omarchy"_s,
         };
         QSet<QString> vendors;
         for (const WellKnownKey &key : keys) {

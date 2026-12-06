@@ -187,7 +187,8 @@ GNOME, `QT_WAYLAND_DECORATION=adwaita` gives Qt's own title bar instead of the b
 `src/data/well-known-keys.json` lists keys by SHA-256 fingerprint. Each one needs two independent
 sources, recorded in [docs/well-known-keys.md](docs/well-known-keys.md).
 `tools/shim-vendor-certs.py SHIMX64.EFI` prints the fingerprint and subject of every certificate a
-shim trusts. It needs `objcopy` and `openssl`.
+shim trusts. It needs `objcopy` and `openssl`. For a distro that boots without shim, the CA comes
+from a package, and `sbverify --cert` checks that the signed boot loader chains to it.
 
 ## Adding a Qt release
 
@@ -264,7 +265,7 @@ Conventional Commits type.
 | QAdwaitaDecorations | `third_party/qadwaitadecorations`, at the commit named in `third_party/CMakeLists.txt`. | When upstream changes. Copy it unchanged, since our own changes go in `src/decoration`. Then run `compare-qt-releases.py` again on every release in `samePrivateApi`, since the private API it uses can change. |
 | Pinned tools | actionlint, shellcheck, ruff, clang-format and aqtinstall in `ci.yml`, the AppImage runtime and appimagetool in `build-appimage.sh`, and the actions' major versions. | Before a release. |
 | Epic's requirements | The checks in `src/checks`, the README's table of checks, and the date in `requirementsAsOf()` (`src/core/Report.cpp`). | When Epic changes the article or the setup steps, or publishes its key list. |
-| Well-known keys | See [Adding a well-known key](#adding-a-well-known-key). | When a vendor adds a certificate, or a report shows an unrecognised key from one of Epic's vendors. |
+| Well-known keys | See [Adding a well-known key](#adding-a-well-known-key). | When a vendor adds a certificate, Epic names another distribution, or a report shows an unrecognised key from one of Epic's vendors. |
 | Screenshots | See [Updating the screenshots](#updating-the-screenshots). | After a UI change. |
 
 ## Conventions

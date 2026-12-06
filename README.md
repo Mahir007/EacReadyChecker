@@ -65,10 +65,11 @@ The kernel command line parameters are the ones in Epic's
 [setup steps](https://www.easy.ac/support/articles#linux-setup). They're needed even where the
 kernel already works that way, such as lockdown that Secure Boot turns on in Fedora and Ubuntu.
 
-Epic names the vendors whose keys count as well-known but hasn't published the certificates.
-EACheck matches them by fingerprint against its own list, taken from the vendors' signed shims and
-repositories. [docs/well-known-keys.md](docs/well-known-keys.md) lists each certificate and its
-source.
+Epic names the vendors whose keys count as well-known but hasn't published the certificates. It
+has also tested CachyOS and Omarchy and links to Nobara's setup steps, which boot with CAs of their
+own. EACheck matches all of them by fingerprint against its own list, taken from the vendors' signed
+shims, packages and repositories. [docs/well-known-keys.md](docs/well-known-keys.md) lists each
+certificate and its source.
 
 | Verdict | Meaning | Exit status |
 | --- | --- | --- |

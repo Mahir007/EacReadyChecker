@@ -1,9 +1,12 @@
 # Well-known keys
 
 Epic names the vendors whose keys count as well-known, but it hasn't published the certificates.
-`src/data/well-known-keys.json` is EACheck's own list of them. Each certificate was taken from two
-places that don't depend on each other, and was only added when both copies had the same SHA-256.
-They were last checked on 2026-10-26.
+It has also tested Fortnite on CachyOS and Omarchy, and links to Nobara's setup steps. These three
+boot with a CA of their own, from none of the vendors Epic names.
+`src/data/well-known-keys.json` is EACheck's own list of all of them. Each certificate was taken
+from two places that don't depend on each other, and was only added when both copies had the same
+SHA-256. They were last checked on 2026-10-26, and the CachyOS, Nobara and Omarchy ones on
+2026-12-05.
 
 For a distro, the first copy is the certificate built into its signed shim, in the `.vendor_cert`
 section, which `tools/shim-vendor-certs.py` prints. The second is the one the distro sent to
@@ -25,6 +28,9 @@ section, which `tools/shim-vendor-certs.py` prints. The second is the one the di
 | AlmaLinux Secure Boot CA | `CN=AlmaLinux Secure Boot CA` | `3D:5C:19:8D:...:7E:6D:EA` | AlmaLinux 8, 9 and 10 `shim-x64` | shim-review #560 (`AlmaLinux/shim-review`, `almalinux-sb-cert-3.der`) |
 | AlmaLinux Secure Boot CA | `CN=AlmaLinux OS Foundation` (EV, ST=Florida) | `CE:56:97:3E:...:78:0F:38` | the same shims | shim-review #560 (`almalinux-sb-cert-1.der`) |
 | AlmaLinux Secure Boot CA | `CN=AlmaLinux OS Foundation` (EV, L=Fort Myers) | `81:9E:C8:4D:...:B0:03:D9` | the same shims | shim-review #560 (`almalinux-sb-cert-2.der`) |
+| CachyOS | `CN=CachyOS EAC CA` | `2D:EC:B6:43:...:E8:36:AD` | CachyOS's `cachyos-eac-signing-key` 1-2. Its `systemd-boot-cachyos-signed` 262.2 verifies against it | `CachyOS/CachyOS-PKGBUILDS`, `eac/cachyos-eac-signing-key/cachyos-eac-ca.crt` |
+| Nobara | `CN=Nobara EAC CA` | `97:D9:BA:02:...:86:3B:C2` | Nobara's `nobara-eac-certs` 1.2-2. Its `grub2-efi-x64` 2.12-68 verifies against it | `Nobara-Project/rpm-sources`, branch `44`, `baseos/nobara-eac/nobara-eac-ca.der` |
+| Omarchy | `CN=Omarchy Secure Boot CA` | `B9:B3:AE:F7:...:99:73:07` | `omacom/omarchy`, `default/boot/omarchy-secure-boot-ca.der` | The fingerprint `omacom/omarchy-boot-secure` checks it against before enrolling it (`ca.go`) |
 
 The JSON file has the full fingerprints and subjects.
 
@@ -44,6 +50,14 @@ Universal Blue doesn't ship a shim. Its images boot Fedora's and enroll two keys
 MOKs: "ublue kernel" signs the kernels and "ublue akmods" the kernel modules. The repositories also
 have `*.der.test` keys for CI, which aren't on the list.
 
+CachyOS and Omarchy don't boot through shim. Their setup adds the CA to the firmware's `db`, next
+to the owner's own keys, and boots a systemd-boot and kernel signed by it. CachyOS signs only its
+`linux-cachyos-eac` kernel with it. Nobara boots Fedora's shim and enrolls its CA as a MOK.
+
+Nobara has a second CA, `CN=Nobara Secure Boot CA`, which signs its normal kernel. Nobara says EAC
+only accepts the kernel signed by the EAC CA, so the second one isn't on the list. Nobara's setup
+enrolls both as MOKs, so the MOK check fails there.
+
 Epic doesn't name these, so they aren't on the list either: Microsoft Windows Production PCA 2011
 and Windows UEFI CA 2023, which sign Windows; Microsoft Option ROM UEFI CA 2023, which signs
 firmware drivers such as a GPU's option ROM; and Red Hat's CAs for RHEL and CentOS.
@@ -55,3 +69,7 @@ firmware drivers such as a GPU's option ROM; and Red Hat's CAs for RHEL and Cent
    Debian and Ubuntu.
 3. Compare the fingerprints with the vendor's latest submission to `rhboot/shim-review`.
 4. Add the certificate to `src/data/well-known-keys.json` and a row to the table above.
+
+A distro that signs its boot loader with a CA of its own ships the CA in a package. Take it from
+there, check that the distro's signed boot loader verifies against it with
+`sbverify --cert <ca> <loader>`, and compare it with the copy in the distro's source repository.
