@@ -452,7 +452,7 @@ private Q_SLOTS:
         }
         QTest::newRow("measured: efi applications") << measured
                                                     << withEventLog({{4, EfiBootServicesApplication, "loader.efi"}, {4, EfiBootServicesApplication, "vmlinuz"}})
-                                                    << kernel << u"pass"_s << u"As an EFI application"_s;
+                                                    << kernel << u"pass"_s << u"Loaded as an EFI application"_s;
         QTest::newRow("measured: one application") << measured << withEventLog({{4, EfiBootServicesApplication, "loader.efi"}}) << kernel << u"fail"_s
                                                    << u"No kernel measurement"_s;
         QTest::newRow("measured: nothing measured") << measured << withEventLog({{0, NoAction, "info"}}) << matches << u"fail"_s << u"no boot measurements"_s;

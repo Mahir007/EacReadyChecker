@@ -172,7 +172,7 @@ SubCheckResult kernelMeasured(const EventLogHelpers::Loaded &loaded, QJsonObject
     // measures into PCR 4 after the boot manager's own entry.
     if (applications >= 2) {
         raw.insert(u"kernelMeasuredBy"_s, u"efi-application"_s);
-        return {title, CheckStatus::Pass, u"As an EFI application"_s};
+        return {title, CheckStatus::Pass, u"Loaded as an EFI application"_s};
     }
     return {title, CheckStatus::Fail, u"No kernel measurement in the TPM event log"_s};
 }
