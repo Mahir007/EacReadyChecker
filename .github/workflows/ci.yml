@@ -569,6 +569,13 @@ jobs:
           out=$("$app" --version)
           echo "$out"
           [ "$out" = "eac-ready-checker $VERSION" ]
+      # The runtime starts the app from inside its mount. The usage line names the AppImage instead.
+      - name: Check the usage line
+        run: |
+          help=$("$APP" --help)
+          usage=${help%%$'\n'*}
+          echo "$usage"
+          [ "$usage" = "Usage: $APP [options]" ]
       # Only a release has it (build-appimage.sh). Its .zsync file has to describe this AppImage.
       - name: Check the update information
         env:

@@ -46,6 +46,12 @@ bool hasWaylandDisplay()
 
 int main(int argc, char **argv)
 {
+    // In the AppImage, argv[0] is the path inside its mount, which --help would show. Its runtime
+    // sets ARGV0 to the name it was started with. Kept for as long as the app uses argv.
+    QByteArray argv0 = qgetenv("ARGV0");
+    if (qEnvironmentVariableIsSet("APPIMAGE") && !argv0.isEmpty()) {
+        argv[0] = argv0.data();
+    }
     const bool cli = isCliInvocation(argc, argv);
 
     std::unique_ptr<QCoreApplication> app;
