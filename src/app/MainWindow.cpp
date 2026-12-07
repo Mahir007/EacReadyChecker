@@ -170,7 +170,7 @@ MainWindow::MainWindow(const HostAccess &host, QWidget *parent)
         }
     });
 
-    m_runFull->setToolTip(u"Reads the TPM event log as root. You'll be asked for an admin password once."_s);
+    m_runFull->setToolTip(u"Reads the TPM event log as root. You'll be asked for an admin password."_s);
     auto *messageLayout = new QVBoxLayout(m_messageBox);
     messageLayout->addWidget(m_message);
     connect(m_runFull, &QPushButton::clicked, this, [this] {

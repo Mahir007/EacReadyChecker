@@ -83,9 +83,10 @@ certificate and its source.
 
 The checks run when the window opens. Parts of Signed kernel & kernel modules, Secure Boot and
 Measured boot read the TPM event log, which only root can read, and show "Needs admin" until you
-click "Run Full Check". It asks for the admin password once, through polkit.
+click "Run Full Check". It asks for the admin password through polkit.
 
-"Copy Report" copies the results as text or JSON. F5 runs the checks again.
+"Copy Report" copies the results as text or JSON. F5 runs the checks again, and asks for the
+password again if admin access was granted.
 
 ## Command line
 
