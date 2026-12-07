@@ -166,6 +166,16 @@ private Q_SLOTS:
         QTest::newRow("iommu: IoT gateway, none") << iommu << Files{{HostPaths::ChassisType, "33\n"}} << QString() << u"fail"_s << u"No IOMMU found"_s;
         {
             Files files = withIommu({});
+            files.insert(u"/sys/kernel/iommu_groups/2/type"_s, "identity\n");
+            files.insert(u"/sys/kernel/iommu_groups/3/type"_s, "identity\n");
+            QTest::newRow("iommu: two identity groups")
+                << iommu << files << u"No passthrough (group types)"_s << u"pass"_s << u"Only groups 2 and 3 use passthrough"_s;
+            files.insert(u"/sys/kernel/iommu_groups/1/type"_s, "identity\n");
+            QTest::newRow("iommu: three identity groups")
+                << iommu << files << u"No passthrough (group types)"_s << u"pass"_s << u"Only groups 1, 2 and 3 use passthrough"_s;
+        }
+        {
+            Files files = withIommu({});
             files.insert(u"/sys/kernel/iommu_groups/1/type"_s, "identity\n");
             // One device in identity mode, such as an AMD APU's integrated GPU, isn't system-wide passthrough.
             QTest::newRow("iommu: one identity group") << iommu << files << QString() << u"pass"_s << QString();

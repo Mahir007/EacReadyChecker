@@ -64,13 +64,22 @@ inline QStringList missingFromCmdline(const KernelCmdline &cmdline, const QStrin
     return missing;
 }
 
+// "a", "a and b", or "a, b and c".
+inline QString joinWithAnd(const QStringList &items)
+{
+    if (items.size() < 2) {
+        return items.join(QString());
+    }
+    return items.first(items.size() - 1).join(QStringLiteral(", ")) + QStringLiteral(" and ") + items.last();
+}
+
 // "<a> isn't on the kernel command line" or "<a> and <b> aren't on the kernel command line".
 inline QString notOnCmdline(const QStringList &params)
 {
     if (params.size() == 1) {
         return QStringLiteral("%1 isn't on the kernel command line").arg(params.first());
     }
-    return QStringLiteral("%1 aren't on the kernel command line").arg(params.join(QStringLiteral(" and ")));
+    return QStringLiteral("%1 aren't on the kernel command line").arg(joinWithAnd(params));
 }
 
 // Comma-separated list from a sysfs file such as /sys/kernel/security/lsm.
