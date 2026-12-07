@@ -444,7 +444,8 @@ void MainWindow::updateMessage(const Report &report)
         m_message->setMessage(MessageBar::Type::Warning, u"No polkit authentication agent is running."_s, u"Try Again"_s);
         break;
     case PrivilegedState::Failed:
-        m_message->setMessage(MessageBar::Type::Error, u"Admin read failed: %1"_s.arg(report.privilegedError), u"Try Again"_s);
+        // pkexec's errors can run to several lines. The copied report has all of them.
+        m_message->setMessage(MessageBar::Type::Error, u"Admin read failed: %1"_s.arg(report.privilegedError.section(u'\n', 0, 0)), u"Try Again"_s);
         break;
     case PrivilegedState::Granted:
         show = false;

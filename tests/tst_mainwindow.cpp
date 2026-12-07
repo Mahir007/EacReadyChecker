@@ -16,6 +16,7 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QGraphicsEffect>
 #include <QIcon>
 #include <QImage>
@@ -35,6 +36,7 @@
 #include <QSet>
 #include <QStandardPaths>
 #include <QStyle>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -483,6 +485,23 @@ private Q_SLOTS:
 
         about->close();
         QApplication::setStyle(style);
+    }
+
+    void failedAdminRead()
+    {
+        // pkexec's errors can run to several lines. The message shows the first.
+        QTemporaryDir bin;
+        QFile pkexec(bin.filePath(u"pkexec"_s));
+        QVERIFY(pkexec.open(QIODevice::WriteOnly));
+        pkexec.write("#!/bin/sh\nprintf 'First line\\n\\nThis incident has been reported.\\n' >&2\nexit 1\n");
+        pkexec.close();
+        QVERIFY(pkexec.setPermissions(pkexec.permissions() | QFileDevice::ExeOwner));
+
+        MainWindow window(HostAccess(HostAccess::Transport::Shell, {u"/usr/bin/env"_s, u"PATH=%1:/usr/bin:/bin"_s.arg(bin.path())}));
+        window.show();
+        window.runChecks(true);
+        QTRY_VERIFY(finished(window));
+        QCOMPARE(message(window), u"Admin read failed: First line"_s);
     }
 
     void gnomeToolTips()
