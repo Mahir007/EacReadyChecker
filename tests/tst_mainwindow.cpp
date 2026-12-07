@@ -487,8 +487,8 @@ private Q_SLOTS:
 
     void gnomeToolTips()
     {
-        // libadwaita's tooltips under Fusion on GNOME: near-black with white text and a border of a
-        // tenth of that, in light and dark.
+        // Fusion's tooltips on GNOME, in the colours of the app's lists in light and dark, with a
+        // border of the text colour.
         qputenv("XDG_CURRENT_DESKTOP", "GNOME");
         const QString style = QApplication::style()->name();
         const QPalette platform = QApplication::palette();
@@ -505,13 +505,12 @@ private Q_SLOTS:
         QTRY_VERIFY((tip = toolTip()) && tip->isVisible());
         const auto check = [tip] {
             const QImage image = tip->grab().toImage();
-            const QColor base = QToolTip::palette().color(QPalette::ToolTipBase);
             const int middle = image.height() / 2;
-            QCOMPARE(image.pixelColor(1, middle), base);
-            QCOMPARE(image.pixelColor(0, middle), mixColours(base, QColor(0xff, 0xff, 0xff), 0.1));
+            QCOMPARE(image.pixelColor(1, middle), QApplication::palette().color(QPalette::Base));
+            QCOMPARE(image.pixelColor(0, middle), QApplication::palette().color(QPalette::Text));
         };
         check();
-        QCOMPARE(QToolTip::palette().color(QPalette::ToolTipBase), QColor(0x07, 0x07, 0x0c));
+        QCOMPARE(QToolTip::palette().color(QPalette::ToolTipBase), QColor(0x1e, 0x1e, 0x1e));
         screenshot(*tip, u"tooltip-gnome-dark"_s);
         applyColorScheme(Qt::ColorScheme::Light);
         check();

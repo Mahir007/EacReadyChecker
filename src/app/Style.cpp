@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Style.h"
 
-#include "ColorScheme.h"
 #include "Desktop.h"
 
 #include <QApplication>
 #include <QKeyEvent>
 #include <QProxyStyle>
 #include <QStyleFactory>
-#include <QStyleOption>
-#include <qdrawutil.h>
 
 using namespace Qt::StringLiterals;
 
@@ -22,18 +19,6 @@ public:
         : QProxyStyle(QStyleFactory::create(u"Fusion"_s))
     {
         qApp->installEventFilter(this);
-    }
-
-    void drawPrimitive(PrimitiveElement element, const QStyleOption *option, QPainter *painter, const QWidget *widget) const override
-    {
-        // Off KDE, where tooltips have libadwaita's colours (ColorScheme.h), also its faint border:
-        // a tenth of the text colour, where Fusion's is all of it.
-        if (element == PE_PanelTipLabel && !isKde()) {
-            const QBrush fill = option->palette.toolTipBase();
-            qDrawPlainRect(painter, option->rect, mixColours(fill.color(), option->palette.color(QPalette::ToolTipText), 0.1), 1, &fill);
-            return;
-        }
-        QProxyStyle::drawPrimitive(element, option, painter, widget);
     }
 
     int styleHint(StyleHint hint, const QStyleOption *option, const QWidget *widget, QStyleHintReturn *returnData) const override
