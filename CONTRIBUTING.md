@@ -237,7 +237,7 @@ alpha and beta builds use `Debug` and keep their debug info. Release candidates 
 | `test (Homebrew)` | The tests on Ubuntu with Homebrew's Qt and compiler, installed with the brew command above. |
 | `test (minimum)` | The tests with the oldest versions the build accepts: Qt 6.5.0 from qt.io and CMake 3.22, on AlmaLinux 9 with GCC 11 and glibc 2.34. |
 | `build-flatpak`, `check-flatpak` | Builds the Flatpak bundle in Flathub's KDE container, installs it on Ubuntu and checks its version. |
-| `build-appimage`, `check-appimage` | Builds the AppImage on AlmaLinux 9, runs it on Ubuntu and opens its window in Weston with GNOME's settings. |
+| `build-appimage`, `check-appimage` | Builds the AppImage on AlmaLinux 9, runs it on Ubuntu 24.04 and opens its window in Weston with GNOME's settings. |
 
 To release, push an annotated tag: `v1.2.0`, or `v1.2.0-alpha.1`, `-beta.1` or `-rc.1` for a
 pre-release.

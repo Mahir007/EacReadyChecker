@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'workflow_call' && !startsWith(github.ref, 'refs/tags/') }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: read
@@ -547,7 +547,7 @@ jobs:
   # Weston with GNOME's settings, which loads the plugins the app needs there, the title bar plugin too.
   check-appimage:
     needs: build-appimage
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # older than ubuntu-latest, as many users' systems are
     timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v8
