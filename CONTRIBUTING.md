@@ -81,6 +81,10 @@ lld if it finds one. `-DCMAKE_BUILD_TYPE=Release` optimises with link-time optim
 the binaries. `-DBUILD_TESTING=OFF` leaves out the tests, and `-DEACHECK_VERSION=1.2.3` sets the
 version, which is `0.0.0-dev` otherwise.
 
+Builds are for x86-64-v2 CPUs, because the app should also run on a PC that's too old for Easy
+Anti-Cheat and say what it lacks. To build for your own CPU, set `-march` in `CXXFLAGS`. A build with
+a version stops with an error if it isn't for x86-64-v2.
+
 CMake says whether it builds the GNOME title bar plugin. `-DEACHECK_DECORATIONS=ON` makes missing
 dependencies an error, and `OFF` leaves the plugin out. The app uses the plugin only on the Qt
 release it was built with and on patch releases known to match it (see

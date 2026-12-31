@@ -20,7 +20,8 @@ Checks whether a Linux machine meets the
 
 </div>
 
-EACheck only reads system state. It runs on x86_64, and the window needs a Wayland session.
+EACheck only reads system state. It needs an x86_64 CPU with SSE4.2 (x86-64-v2), and
+the window needs a Wayland session.
 
 ## Install
 

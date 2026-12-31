@@ -21,6 +21,10 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" AND NOT CMAKE_CXX_FLAGS MATCHES "-march=")
+        add_compile_options(-march=x86-64-v2)
+    endif()
+
     # After any -O in CXXFLAGS, such as the Flatpak SDK's -O2. Fortify needs optimisation, and glibc
     # warns on every file when CXXFLAGS turn it on at -O0.
     add_compile_options("$<$<CONFIG:Debug>:-O0;-Wp,-U_FORTIFY_SOURCE>")
