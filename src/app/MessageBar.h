@@ -7,8 +7,7 @@ class IconWidget;
 class QLabel;
 class QPushButton;
 
-// A message with an optional action, drawn like KDE's KMessageWidget: a tinted, rounded box with a
-// border in the message type's colour.
+// Drawn like KDE's KMessageWidget.
 class MessageBar : public QWidget
 {
     Q_OBJECT
@@ -18,7 +17,6 @@ public:
 
     explicit MessageBar(QWidget *parent = nullptr);
 
-    // Without `action`, there's no button.
     void setMessage(Type type, const QString &text, const QString &action = {});
     QPushButton *button() const { return m_button; }
 

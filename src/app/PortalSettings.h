@@ -34,9 +34,9 @@ inline QVariant unwrapVariant(QVariant value)
     return value;
 }
 
-// One setting, from the first backend that has it, or nothing if none has it. For a backend that
-// leaves settings out of ReadAll: elementary OS 8's answers ReadAll with nothing, but ReadOne with
-// its accent. ReadOne is new in xdg-desktop-portal 1.15. Before that, Read gives the same.
+// For a backend that leaves settings out of ReadAll: elementary OS 8's answers ReadAll with nothing,
+// but ReadOne with its accent. ReadOne is new in xdg-desktop-portal 1.15. Before that, Read gives the
+// same.
 inline QVariant readPortalSetting(const QString &group, const QString &key, int timeoutMs)
 {
     for (const QString &method : {QStringLiteral("ReadOne"), QStringLiteral("Read")}) {
@@ -53,10 +53,10 @@ inline QVariant readPortalSetting(const QString &group, const QString &key, int 
     return {};
 }
 
-// The settings portal's reply to ReadAll, by namespace. xdg-desktop-portal 1.18 asks every backend
-// that has settings and lists each one's namespaces in turn, so a namespace can come twice: on
-// Pop!_OS, from COSMIC's backend and then GTK's, which has no accent. Qt's own conversion keeps the
-// last. Here each key comes from the first backend that has it, as with ReadOne.
+// xdg-desktop-portal 1.18 asks every backend that has settings and lists each one's namespaces in
+// turn, so a namespace can come twice: on Pop!_OS, from COSMIC's backend and then GTK's, which has no
+// accent. Qt's own conversion keeps the last. Here each key comes from the first backend that has it,
+// as with ReadOne.
 inline QMap<QString, QVariantMap> portalSettings(const QDBusMessage &reply)
 {
     QMap<QString, QVariantMap> settings;

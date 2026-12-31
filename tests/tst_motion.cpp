@@ -71,7 +71,6 @@ private Q_SLOTS:
         QVERIFY(m_portal.change(Kde, AnimationDurationFactor, u"0"_s));
         QTRY_COMPARE(Motion::factor(), 0.0);
 
-        // An override wins until it's taken away.
         Motion::overrideFactor(1);
         QCOMPARE(Motion::factor(), 1.0);
         Motion::overrideFactor(std::nullopt);

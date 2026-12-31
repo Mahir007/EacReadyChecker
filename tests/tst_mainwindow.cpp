@@ -47,7 +47,6 @@
 
 using namespace Qt::StringLiterals;
 
-// Drives the window offscreen. Set EACHECK_SCREENSHOT_DIR to also save screenshots.
 class TestMainWindow : public QObject
 {
     Q_OBJECT
@@ -83,7 +82,6 @@ private:
 
     static Revealer *messageReveal(const QWidget &window) { return qobject_cast<Revealer *>(window.findChild<MessageBar *>()->parentWidget()->parentWidget()); }
 
-    // The widget with the focus: "list", "row <index>" or a button's text.
     static QString focusName(const QWidget &window)
     {
         const QWidget *focus = QApplication::focusWidget();
@@ -100,7 +98,6 @@ private:
         return button ? button->text() : u"other"_s;
     }
 
-    // The tooltip on show, a widget of Qt's own.
     static QWidget *toolTip()
     {
         const QWidgetList windows = QApplication::topLevelWidgets();
@@ -164,7 +161,6 @@ private Q_SLOTS:
         QCOMPARE(runFull->text(), u"Run Full Check"_s);
         QCOMPARE(message(window), u"Some checks need admin access."_s);
 
-        // The list is on the View colours (Base), not the window's.
         const QList<CheckRow *> rows = window.findChildren<CheckRow *>();
         QCOMPARE(rows[0]->backgroundRole(), QPalette::Base);
         QVERIFY(rows[0]->parentWidget()->autoFillBackground());
@@ -292,10 +288,8 @@ private Q_SLOTS:
         QToolButton *copy = copyButton(window);
         QTRY_VERIFY(copy->isEnabled());
         QCOMPARE(copy->text(), u"Copy Report"_s);
-        // As tall as About beside it.
         QCOMPARE(copy->height(), button(window, u"About"_s)->height());
 
-        // A click copies the text. The menu also has JSON.
         const int width = copy->width();
         QGuiApplication::clipboard()->clear();
         copy->click();
@@ -310,7 +304,6 @@ private Q_SLOTS:
         QVERIFY(QGuiApplication::clipboard()->text().startsWith(u"EACheck "_s));
         QTRY_COMPARE(copy->text(), u"Copy Report"_s);
 
-        // Down opens the menu from the keyboard.
         copy->setFocus(Qt::TabFocusReason);
         QTimer::singleShot(0, copy->menu(), [copy] {
             QVERIFY(copy->menu()->isVisible());
@@ -582,7 +575,6 @@ private Q_SLOTS:
         }
         QTRY_VERIFY(finished(window));
         QVERIFY(runAgain->isEnabled());
-        // Run Full Check is there while the message is.
         QVERIFY(runFull->isEnabled());
 
         edit[0]->trigger();
@@ -1129,7 +1121,6 @@ private Q_SLOTS:
         QVERIFY(tapped && tapped->findChild<QToolButton *>()->isVisible());
         QVERIFY(!tapped->findChildren<QLabel *>().constLast()->isVisible());
 
-        // The mouse doesn't drag it.
         bar->setValue(0);
         QPoint point = at(title);
         QTest::mousePress(&window, Qt::LeftButton, {}, point);
@@ -1225,7 +1216,6 @@ private:
         return false;
     }
 
-    // Breeze Dark's main colours.
     static QPalette breezeDarkPalette()
     {
         QPalette p(QColor(0x31, 0x36, 0x3b), QColor(0x20, 0x23, 0x26));
@@ -1237,7 +1227,6 @@ private:
         return p;
     }
 
-    // Average lightness of an icon's opaque pixels.
     static int glyphLightness(const QIcon &icon)
     {
         const QImage image = icon.pixmap(16).toImage();

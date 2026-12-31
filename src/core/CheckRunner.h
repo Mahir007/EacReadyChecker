@@ -14,8 +14,6 @@
 
 using CheckList = std::vector<std::unique_ptr<Check>>;
 
-// Runs the checks: one batched unprivileged read, then (if asked) one batched pkexec read, then
-// evaluates every check against the combined snapshot.
 class CheckRunner : public QObject
 {
     Q_OBJECT
@@ -24,10 +22,10 @@ public:
     CheckRunner(HostAccess host, CheckList checks, QObject *parent = nullptr);
     ~CheckRunner() override;
 
-    // Blocking. Used by the CLI and tests, and by start() on a worker thread.
+    // Blocks, so start() calls it on a worker thread.
     static Report run(const HostAccess &host, const CheckList &checks, bool elevate, const std::atomic_bool *cancelled = nullptr);
 
-    // Runs off the UI thread and emits finished(). Ignored while a run is in progress.
+    // Ignored while a run is in progress.
     void start(bool elevate);
     // Aborts a pending host read, such as an unanswered password dialog. The run still finishes.
     void cancel() { m_cancelled = true; }

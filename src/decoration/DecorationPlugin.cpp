@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The GNOME title bar plugin: QAdwaitaDecorations, unchanged, with a shadow for
-// unfocused windows too. Upstream draws its shadow only for the focused window. This takes the place
-// of upstream's plugin class, which only creates the decoration.
+// Upstream draws its shadow only for the focused window. This takes the place of its plugin class,
+// which only creates the decoration, to give unfocused windows one too.
 #include "qadwaitadecorations.h"
 
 #include <QtGui/QPainter>

@@ -9,18 +9,9 @@
 
 #include <atomic>
 
-// Every read of host state goes through here.
-//
-// - Direct: read files in-process (native builds, AppImage, tests).
-// - Shell:  feed a small POSIX sh script to `sh -s` on the host. It reads all requests in one go
-//           and prints them base64-framed. Inside Flatpak the command is prefixed with
-//           `flatpak-spawn --host`, because the sandbox can't see /sys/firmware,
-//           /sys/kernel/security or /sys/kernel/iommu_groups.
-//
-// Admin reads always go through `pkexec`, so there is one password prompt per batch. A batch of
-// one exact file runs `pkexec /usr/bin/cat <file>`, or cat through a shell where cat is a
-// multi-call binary; anything else runs the script. With a sysroot set (tests and fixtures), every
-// path is read below that directory and admin reads skip pkexec.
+// Inside Flatpak the sandbox can't see /sys/firmware, /sys/kernel/security or
+// /sys/kernel/iommu_groups, so the reads run on the host through `flatpak-spawn --host`. All requests
+// go in one command, so an admin read asks for the password once.
 class HostAccess
 {
 public:
@@ -35,17 +26,15 @@ public:
 
     HostAccess(Transport transport, const QStringList &hostCommandPrefix = {}, const QString &sysroot = {});
 
-    // Direct natively, Shell via `flatpak-spawn --host` inside Flatpak.
     static HostAccess forCurrentEnvironment(const QString &sysroot = {});
     static bool isFlatpak();
 
-    // Reads every request into `snapshot`. If the read as a whole fails, the requests are inserted
-    // with status NotRead and the error is returned. Setting `cancelled` aborts a pending read,
-    // such as one waiting on the password dialog.
+    // If the read as a whole fails, the requests are inserted with status NotRead and the error is
+    // returned. Setting `cancelled` aborts a pending read, such as one waiting on the password dialog.
     Result read(const QList<HostRequest> &requests, Privilege privilege, HostSnapshot &snapshot, const std::atomic_bool *cancelled = nullptr) const;
 
     Transport transport() const { return m_transport; }
-    QString transportName() const; // "direct", "shell" or "flatpak-spawn"
+    QString transportName() const;
     QString sysroot() const { return m_sysroot; }
 
 private:

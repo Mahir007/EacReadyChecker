@@ -1,4 +1,3 @@
-# The style the code was already written in: close to KDE's, with 160 columns.
 BasedOnStyle: WebKit
 Standard: Latest
 ColumnLimit: 160
@@ -20,7 +19,6 @@ BraceWrapping:
 NamespaceIndentation: None
 FixNamespaceComments: true
 
-# Short member functions written in the class may stay on one line. Lambdas only when empty.
 AllowShortFunctionsOnASingleLine: InlineOnly
 AllowShortLambdasOnASingleLine: Empty
 

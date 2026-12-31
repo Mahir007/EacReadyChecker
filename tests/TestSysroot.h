@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 
-// A throwaway sysroot for tests: write host-style paths below a temporary directory.
 class TestSysroot
 {
 public:

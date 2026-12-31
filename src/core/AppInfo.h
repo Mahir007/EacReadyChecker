@@ -3,7 +3,6 @@
 
 #include <QString>
 
-// App metadata for the About dialog, --version and the desktop integration.
 namespace AppInfo
 {
 inline QString id()
@@ -35,12 +34,10 @@ inline QString homepage()
 {
     return QStringLiteral("https://github.com/Mahir007/EacReadyChecker");
 }
-// Epic's announcement that lists the requirements the checks follow.
 inline QString requirementsUrl()
 {
     return QStringLiteral("https://onlineservices.epicgames.com/news/introducing-easy-anti-cheat-linux-v2");
 }
-// Epic's setup steps for each distribution, with the kernel command line the checks expect.
 inline QString setupStepsUrl()
 {
     return QStringLiteral("https://www.easy.ac/support/articles#linux-setup");

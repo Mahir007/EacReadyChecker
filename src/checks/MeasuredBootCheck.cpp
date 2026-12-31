@@ -24,7 +24,6 @@ bool replayable(quint32 pcr)
 // Recent systemd extends these fixed strings after boot, without adding to the firmware log:
 // os-separator into every boot PCR, then nvpcr-separator into PCR 9. Seen on Arch. They
 // can't hide a measurement: anything else extended into the PCR still makes the comparison fail.
-// Returns the strings needed to get from the replayed value to the TPM's. nullopt if there's no way.
 std::optional<QJsonArray> extendedAfterLog(const QByteArray &replayed, const QByteArray &tpm)
 {
     QByteArray value = replayed;
@@ -43,7 +42,6 @@ std::optional<QJsonArray> extendedAfterLog(const QByteArray &replayed, const QBy
     return std::nullopt;
 }
 
-// "0-9, 14"
 QString pcrRanges(const QList<quint32> &pcrs)
 {
     QStringList parts;
@@ -58,7 +56,6 @@ QString pcrRanges(const QList<quint32> &pcrs)
     return parts.join(u", "_s);
 }
 
-// Replaying the SHA-256 bank must give the PCR values the TPM reports now.
 SubCheckResult logMatchesTpm(const HostSnapshot &snapshot, const EventLogHelpers::Loaded &loaded, QJsonObject &raw)
 {
     const QString title = u"Event log matches the TPM"_s;
@@ -125,7 +122,6 @@ SubCheckResult logMatchesTpm(const HostSnapshot &snapshot, const EventLogHelpers
     return {title, CheckStatus::Pass, u"PCRs %1"_s.arg(pcrRanges(pcrs))};
 }
 
-// The boot manager measured the kernel.
 SubCheckResult kernelMeasured(const EventLogHelpers::Loaded &loaded, QJsonObject &raw)
 {
     const QString title = u"Boot manager measured the kernel"_s;

@@ -64,8 +64,7 @@ inline void syncIconThemes()
     }
 }
 
-// True for changes after which icons need loading again: the colour scheme (palette), the icon
-// theme or the style (icon sizes). Widgets that keep pixmaps in labels redraw them.
+// The palette changes with the colour scheme, and the style sets the icon sizes.
 inline bool affectsIcons(const QEvent *event)
 {
     switch (event->type()) {
@@ -78,9 +77,8 @@ inline bool affectsIcons(const QEvent *event)
     }
 }
 
-// First theme icon that exists, so we look right with Breeze and with other themes. If none does,
-// or the theme is still Adwaita or Yaru because Breeze isn't installed, the bundled icon
-// `:/icons/<bundled>.svg` (when given).
+// The theme is still Adwaita or Yaru when Breeze isn't installed. Then, and when the theme has none of
+// the icons, it's `:/icons/<bundled>.svg`.
 inline QIcon themeIcon(const QStringList &names, const QString &bundled = {})
 {
     const QIcon bundledIcon = bundled.isEmpty() ? QIcon() : QIcon(QStringLiteral(":/icons/%1.svg").arg(bundled));
@@ -95,7 +93,6 @@ inline QIcon themeIcon(const QStringList &names, const QString &bundled = {})
     return bundledIcon.isNull() ? QIcon::fromTheme(names.value(0)) : bundledIcon;
 }
 
-// The installed icon (from the .desktop file's theme lookup), or the one bundled in the app.
 inline QIcon appIcon()
 {
     return QIcon::fromTheme(AppInfo::id(), QIcon(QStringLiteral(":/icons/%1.svg").arg(AppInfo::id())));

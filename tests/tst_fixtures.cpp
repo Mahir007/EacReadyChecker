@@ -13,9 +13,6 @@
 
 using namespace Qt::StringLiterals;
 
-// Every tree in tests/fixtures/ must produce the statuses in its expected.json, without and with
-// admin access ("checks" and "checksElevated"), through both transports and after a round-trip
-// through tools/capture-fixture.sh.
 class TestFixtures : public QObject
 {
     Q_OBJECT

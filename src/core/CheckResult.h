@@ -9,13 +9,13 @@ enum class CheckStatus {
     Pass,
     Fail,
     NotRequired,
-    NeedsAdmin, // needs elevated access the user hasn't granted (yet)
-    Unknown,    // couldn't be determined; counts as not passing
+    NeedsAdmin,
+    Unknown, // couldn't be determined; counts as not passing
 };
 
 enum class Verdict {
-    Ready,      // every check is Pass or NotRequired
-    NotReady,   // at least one check failed
+    Ready,
+    NotReady,
     Incomplete, // nothing failed, but something is NeedsAdmin or Unknown
 };
 
@@ -36,12 +36,10 @@ struct CheckResult {
 
 Verdict overallVerdict(const QList<CheckResult> &results);
 
-// Status of a check from its sub-checks: Fail > NeedsAdmin > Unknown > Pass. NotRequired counts as
-// passing; if every sub-check is NotRequired, so is the check. NeedsAdmin outranks Unknown because
-// granting access is the one thing the user can do about it.
+// NeedsAdmin outranks Unknown because granting access is the one thing the user can do about it.
 CheckStatus combineStatus(const QList<SubCheckResult> &subChecks);
 
-QString statusKey(CheckStatus status);   // stable machine-readable name, such as "needs-admin"
-QString statusLabel(CheckStatus status); // UI text, such as "Needs admin"
+QString statusKey(CheckStatus status); // stable machine-readable name, such as "needs-admin"
+QString statusLabel(CheckStatus status);
 QString verdictKey(Verdict verdict);
 QString verdictLabel(Verdict verdict);

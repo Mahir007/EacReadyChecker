@@ -74,7 +74,6 @@ public Q_SLOTS:
     void settingChanged(const QString &group, const QString &key, const QDBusVariant &value) { applySetting(group, key, value.variant()); }
 };
 
-// The widget as it was, drawn over it as it is now and fading out.
 class CrossFadeOverlay : public QWidget
 {
 public:

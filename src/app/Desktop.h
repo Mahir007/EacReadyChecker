@@ -22,8 +22,7 @@ inline bool isKde()
     return isDesktop(u"KDE");
 }
 
-// The name of `style`, such as "fusion", or of the style it wraps (Style.h). A proxy style has no
-// name of its own.
+// A proxy style has no name of its own, so this gives the name of the style it wraps (Style.h).
 inline QString styleName(const QStyle *style)
 {
     if (const auto *proxy = qobject_cast<const QProxyStyle *>(style)) {
@@ -32,27 +31,25 @@ inline QString styleName(const QStyle *style)
     return style ? style->name() : QString();
 }
 
-// True if `widget` is drawn with the style called `name`, such as "fusion".
 inline bool hasStyle(const QWidget *widget, QStringView name)
 {
     return styleName(widget->style()).compare(name, Qt::CaseInsensitive) == 0;
 }
 
-// True if the app's style is Breeze, as on Plasma with KDE's platform theme.
 inline bool isBreezeStyle()
 {
     return styleName(QApplication::style()).compare(u"breeze", Qt::CaseInsensitive) == 0;
 }
 
-// Plasma with Fusion instead of Breeze, as in the AppImage, which has neither KDE's platform theme
-// nor the Breeze style. The app draws some of Breeze's details itself there.
+// As in the AppImage, which has neither KDE's platform theme nor the Breeze style. The app draws some
+// of Breeze's details itself there.
 inline bool isFusionOnPlasma(const QWidget *widget)
 {
     return isKde() && hasStyle(widget, u"fusion");
 }
 
-// The margin of a layout on `widget`. Under Fusion on Plasma it's Breeze's: 10 px around a window's
-// contents and 6 px inside it, where Fusion has 9 for both.
+// Under Fusion on Plasma it's Breeze's: 10 px around a window's contents and 6 px inside it, where
+// Fusion has 9 for both.
 inline int layoutMargin(const QWidget *widget)
 {
     if (isFusionOnPlasma(widget)) {

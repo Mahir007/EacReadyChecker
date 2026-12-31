@@ -10,7 +10,6 @@
 class IconWidget;
 class QLabel;
 
-// Header: overall verdict with its icon and a one-line summary.
 class SummaryBanner : public QWidget
 {
     Q_OBJECT

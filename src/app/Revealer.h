@@ -5,9 +5,7 @@
 
 class QVariantAnimation;
 
-// Shows its content by sliding it down from under the widget above, as GTK's revealer does. The
-// content keeps its full size and is cut off, so its text doesn't squeeze while it moves. Hidden
-// while closed.
+// The content keeps its full size and is cut off, so its text doesn't squeeze while it moves.
 class Revealer : public QWidget
 {
     Q_OBJECT
@@ -15,9 +13,8 @@ class Revealer : public QWidget
 public:
     explicit Revealer(QWidget *content, QWidget *parent = nullptr);
 
-    // Opens or closes. Without `animate`, or with animations off, at once.
     void setRevealed(bool revealed, bool animate);
-    // How far open: 0 closed, 1 open.
+    // 0 closed, 1 open.
     qreal progress() const { return m_progress; }
 
     QSize sizeHint() const override;
@@ -26,7 +23,6 @@ public:
     int heightForWidth(int width) const override;
 
 Q_SIGNALS:
-    // Its height changed, so the layouts around it need to run again. Sent on each step.
     void progressChanged();
 
 protected:

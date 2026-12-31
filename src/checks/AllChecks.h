@@ -3,5 +3,5 @@
 
 #include "core/CheckRunner.h"
 
-// The 8 published EAC Linux v2 requirements, in the article's order.
+// In the order of Epic's article.
 CheckList createAllChecks();

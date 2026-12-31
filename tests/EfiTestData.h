@@ -9,7 +9,6 @@
 
 #include <algorithm>
 
-// Builds EFI signature lists and efivarfs files for tests.
 namespace EfiTestData
 {
 // shim's GUID, which it uses as the owner of MokListRT entries.
@@ -31,7 +30,7 @@ inline QByteArray le32(quint32 value)
     return bytes;
 }
 
-// One list of `type` holding `bodies`, which must all be the same size.
+// `bodies` must all be the same size.
 inline QByteArray list(const QUuid &type, const QList<QByteArray> &bodies, const QUuid &owner = ShimLock)
 {
     const quint32 signatureSize = 16 + (bodies.isEmpty() ? 0 : bodies.first().size());
@@ -47,7 +46,6 @@ inline QByteArray x509(const QByteArray &der)
     return list(EfiSignatureList::CertX509, {der});
 }
 
-// An efivarfs file: attribute word, then the data.
 inline QByteArray variable(const QByteArray &data)
 {
     return QByteArray("\x06\x00\x00\x00", 4) + data;

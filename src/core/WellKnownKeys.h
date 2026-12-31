@@ -16,12 +16,10 @@ struct WellKnownKey {
     bool distroEacCa = false;
 };
 
-// Epic's well-known keys (src/data/well-known-keys.json). Certificates are matched by
-// the SHA-256 of their DER bytes, never by name.
+// Certificates are matched by the SHA-256 of their DER bytes, never by name.
 class WellKnownKeys
 {
 public:
-    // The list built into the app.
     static const WellKnownKeys &builtIn();
 
     // nullopt (and `error` set) if the JSON or any entry in it is malformed.

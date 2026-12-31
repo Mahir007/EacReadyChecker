@@ -13,8 +13,7 @@ using namespace Qt::StringLiterals;
 namespace
 {
 // Epic only exempts handhelds and doesn't say how to tell one, so each SMBIOS chassis type a
-// handheld might report counts: Hand Held, Tablet, Convertible and Detachable. Returns the kind of
-// machine for the detail, or an empty string if the type isn't exempt.
+// handheld might report counts: Hand Held, Tablet, Convertible and Detachable.
 QString exemptChassis(int type)
 {
     switch (type) {
@@ -33,7 +32,6 @@ QString exemptChassis(int type)
 
 const QString Amd = u"AuthenticAMD"_s;
 
-// The vendor_id in /proc/cpuinfo, such as "GenuineIntel", or nullopt if there isn't one.
 std::optional<QString> cpuVendor(const HostEntry &cpuinfo)
 {
     if (!cpuinfo.ok()) {
@@ -199,14 +197,12 @@ QList<HostRequest> IommuCheck::requests() const
 CheckResult IommuCheck::evaluate(const HostSnapshot &snapshot) const
 {
     CheckResult result;
-    // Only the vendor goes in the report, not the whole file.
     const HostEntry cpuinfo = snapshot.file(HostPaths::CpuInfo);
     const std::optional<QString> vendor = cpuVendor(cpuinfo);
     if (cpuinfo.ok()) {
         result.raw.insert(HostPaths::CpuInfo, vendor ? QJsonObject{{u"vendor_id"_s, *vendor}} : QJsonObject());
     }
 
-    // Missing DMI data means no exemption.
     const HostEntry chassis = snapshot.file(HostPaths::ChassisType);
     bool isNumber = false;
     const int chassisType = chassis.ok() ? chassis.trimmed().toInt(&isNumber) : 0;

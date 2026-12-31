@@ -10,7 +10,6 @@
 
 using namespace Qt::StringLiterals;
 
-// Runs the real binary headless. No display is needed for CLI runs.
 class TestCli : public QObject
 {
     Q_OBJECT

@@ -61,7 +61,6 @@ struct ParseResult {
 
 ParseResult parse(const QByteArray &data);
 
-// The value of every PCR the log extends in `algorithm`'s bank, after replaying its events.
 // PCR 0 starts at the startup locality (a StartupLocality event, or 4 after an H-CRTM event), the
 // rest at zero. nullopt if the bank isn't in the log or an event lacks its digest.
 std::optional<QMap<quint32, QByteArray>> replay(const Log &log, quint16 algorithm);
@@ -77,5 +76,5 @@ std::optional<VariableData> variableData(const Event &event);
 // Text of an EV_IPL event without trailing NULs. GRUB writes ASCII, systemd UTF-16LE.
 QString text(const Event &event);
 
-QString algorithmName(quint16 algorithm); // "sha256", or "0x..." for others
+QString algorithmName(quint16 algorithm);
 } // namespace TcgEventLog

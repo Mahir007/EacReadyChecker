@@ -91,8 +91,7 @@ std::optional<QColor> accentFromPortal(const QVariant &value)
     return QColor::fromRgbF(float(r), float(g), float(b));
 }
 
-// Reads the accent into s_accent and returns the colour scheme. Blocks, so the first frame already
-// has the right colours.
+// Blocks, so the first frame already has the right colours.
 std::optional<Qt::ColorScheme> readPortalAppearance()
 {
     QDBusMessage message = QDBusMessage::createMethodCall(PortalService, PortalPath, PortalInterface, u"ReadAll"_s);
@@ -160,8 +159,8 @@ void setAccentLinks(QPalette &palette, const QColor &accent, bool dark)
     palette.setColor(QPalette::LinkVisited, mixColours(palette.color(QPalette::Text), link, 0.8));
 }
 
-// Tooltips in the colours of the app's lists, in light and dark. Qt gives tooltips the platform
-// theme's palette, not the app's, and its GTK plugin has none for them: Fusion's yellow.
+// Qt gives tooltips the platform theme's palette, not the app's, and its GTK plugin has none for
+// them: Fusion's yellow.
 void setToolTipColours()
 {
     const QPalette app = QGuiApplication::palette();

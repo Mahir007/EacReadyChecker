@@ -320,9 +320,7 @@ private Q_SLOTS:
         QCOMPARE(s.file(u"/nonexistent/file"_s).status, Status::Missing);
     }
 
-    // uutils, as on Arch with uutils as coreutils, is one multi-call binary. Run both host reads
-    // with its tools first on PATH. Set EACHECK_UUTILS_BIN to a directory of plain-named uutils
-    // links; Homebrew's uutils-coreutils is found by default.
+    // uutils, as on Arch with uutils as coreutils, is one multi-call binary.
     void uutilsHost()
     {
         QString uubin = qEnvironmentVariable("EACHECK_UUTILS_BIN");
@@ -339,7 +337,6 @@ private Q_SLOTS:
         QVERIFY(userHost.read({HostRequest::read(u"/sys/binary"_s)}, Privilege::User, user).ok);
         QCOMPARE(user.file(u"/sys/binary"_s).data, m_binary);
 
-        // Admin read of one file.
         HostSnapshot admin;
         const HostAccess adminHost(Transport::Shell, fakePkexecHost(uubin));
         const HostAccess::Result result = adminHost.read({HostRequest::read(m_root.path() + u"/sys/binary"_s)}, Privilege::Admin, admin);

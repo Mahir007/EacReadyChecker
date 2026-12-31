@@ -23,7 +23,6 @@ class MainWindow : public QWidget
 public:
     explicit MainWindow(const HostAccess &host, QWidget *parent = nullptr);
 
-    // Starts a run. With `elevate`, also asks for admin access (one polkit prompt).
     void runChecks(bool elevate);
 
 protected:

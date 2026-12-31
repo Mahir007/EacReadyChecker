@@ -15,7 +15,7 @@ bool bootedWithUefi(const HostSnapshot &snapshot)
     return snapshot.matches(HostRequest::list(HostPaths::EfiDir)).value(0).status == HostEntry::Status::Present;
 }
 
-// Reads a one-byte EFI variable. Returns the sub-check result for the cases that aren't 0 or 1.
+// Returns a result only if the variable can't be read as 0 or 1.
 std::optional<SubCheckResult> readFlag(const HostSnapshot &snapshot, const QString &title, const QString &path, std::optional<quint8> &value)
 {
     const HostEntry entry = snapshot.file(path);

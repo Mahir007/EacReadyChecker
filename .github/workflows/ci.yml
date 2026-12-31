@@ -39,7 +39,6 @@ jobs:
       - name: clang-format
         run: git ls-files -z '*.cpp' '*.h' | xargs -0 pipx run --spec clang-format==23.1.5 clang-format --dry-run --Werror
 
-  # The latest Debian release, with the apt packages from CONTRIBUTING.md.
   test-debian:
     name: test (Debian)
     runs-on: ubuntu-latest
@@ -117,8 +116,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
-  # Homebrew's Qt and compiler, with the brew command from CONTRIBUTING.md. Breeze icons and the
-  # tools for the appstream, desktop file and D-Bus tests come from Ubuntu.
   test-homebrew:
     name: test (Homebrew)
     runs-on: ubuntu-latest
@@ -233,9 +230,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
-  # The oldest versions the build accepts: Qt 6.5.0 (QT_MIN_VERSION) from qt.io and CMake 3.22
-  # (cmake_minimum_required) from PyPI, on AlmaLinux 9 with its GCC 11 and glibc 2.34, the oldest
-  # the AppImage runs on.
   test-minimum:
     name: test (minimum)
     runs-on: ubuntu-latest
@@ -253,7 +247,6 @@ jobs:
         breeze-icon-theme appstream desktop-file-utils dbus-daemon ccache lld
       CCACHE_MAXSIZE: 500M
     steps:
-      # As in the Debian job.
       - name: Cache keys
         id: packages
         run: |
@@ -341,9 +334,6 @@ jobs:
       - name: Test
         run: ctest --test-dir build --output-on-failure
 
-  # The Flatpak, built in the KDE SDK the manifest names. The bundle is the same file for the same
-  # commit: the build and the OSTree commit use the commit's time, and so does the bundle's own
-  # timestamp, which fix-bundle-time.py sets.
   build-flatpak:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -435,8 +425,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # Installs the bundle on a stock system, the way a user would, so the KDE runtime comes from
-  # Flathub through the bundle's runtime repo. The build container already has it.
+  # The build container already has the KDE runtime. A stock system gets it from Flathub through the
+  # bundle's runtime repo.
   check-flatpak:
     needs: build-flatpak
     runs-on: ubuntu-24.04
@@ -460,8 +450,6 @@ jobs:
           echo "$out"
           [ "$out" = "eac-ready-checker $VERSION" ]
 
-  # The AppImage, with Qt from qt.io, built on AlmaLinux 9 so it runs on glibc 2.34 or later.
-  # Like the bundle, the same commit gives the same file.
   build-appimage:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -501,8 +489,7 @@ jobs:
         with:
           path: ~/.cache/eacheck-appimage
           key: appimage-tools-${{ hashFiles('packaging/appimage/build-appimage.sh') }}
-      # As in the test job: a new package cache each week and when the package list changes, and a
-      # compiler cache. build-in-container.sh mounts both into the container.
+      # build-in-container.sh mounts both caches into the container.
       - name: Cache keys
         id: packages
         run: |
@@ -548,8 +535,7 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # Runs the AppImage on a stock system through FUSE, the way a user would. Then opens the window in
-  # Weston with GNOME's settings, which loads the plugins the app needs there, the title bar plugin too.
+  # With GNOME's settings the app loads the plugins it needs there, the title bar plugin too.
   check-appimage:
     needs: build-appimage
     runs-on: ubuntu-24.04 # older than ubuntu-latest, as many users' systems are

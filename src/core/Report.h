@@ -11,7 +11,6 @@
 #include <QString>
 #include <QStringList>
 
-// Everything one run produced. Feeds the window, `--json` and "Copy report".
 struct Report {
     QList<CheckResult> results;
     QDateTime generated;
@@ -30,13 +29,11 @@ struct Report {
     QString toText() const;
 };
 
-// Short "as of" date for the published requirements the checks follow.
 QString requirementsAsOf();
 
 // Raw value for a host entry: trimmed text for small text files, hex for small binaries such as EFI
 // variables, otherwise size + sha256.
 QJsonValue rawValue(const HostEntry &entry);
 
-// Raw values for everything a check requested, keyed by path (or by pattern for List requests and
-// globs without matches).
+// Keyed by path, or by pattern for List requests and globs without matches.
 QJsonObject rawValues(const HostSnapshot &snapshot, const QList<HostRequest> &requests);

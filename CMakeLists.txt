@@ -17,10 +17,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 
-# Two build profiles. Debug is the fast one, for development, the tests, and dev, alpha and beta
-# builds: no optimisation, full debug info and the fastest linker found. Release is for release
-# candidates and releases: optimised, with link-time optimisation across all our code, unused code
-# removed, and stripped.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
@@ -57,7 +53,6 @@ if(BUILD_TESTING)
     find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Test)
 endif()
 
-# Warnings and strict Qt string handling for our own targets.
 add_library(eacheck_settings INTERFACE)
 target_compile_definitions(eacheck_settings INTERFACE
     QT_NO_CAST_FROM_ASCII

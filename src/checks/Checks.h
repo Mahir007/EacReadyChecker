@@ -4,8 +4,6 @@
 #include "HostPaths.h"
 #include "core/Check.h"
 
-// One class per published requirement. Pass criteria live in the .cpp files.
-
 class KernelSigningCheck : public Check
 {
 public:

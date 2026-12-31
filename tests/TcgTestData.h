@@ -8,7 +8,6 @@
 #include <QMap>
 #include <QtEndian>
 
-// Builds TCG2 crypto-agile event logs for tests. Each event's digest is the hash of its data.
 namespace TcgTestData
 {
 struct Event {

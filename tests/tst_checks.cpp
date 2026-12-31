@@ -10,10 +10,7 @@
 
 using namespace Qt::StringLiterals;
 
-// Edge cases for each check, on small hand-made sysroots. Whole-machine scenarios live in
-// tests/fixtures/ (tst_fixtures).
-//
-// Files: contents by host path. A path ending in '/' creates an empty directory.
+// A path ending in '/' creates an empty directory.
 using Files = QMap<QString, QByteArray>;
 
 namespace
@@ -32,7 +29,6 @@ Files withSecureBoot(Files files, char secureBoot = 1, char setupMode = 0)
     return files;
 }
 
-// The TPM event log and the PCR values it replays to.
 Files withEventLog(const QList<TcgTestData::Event> &events, Files files = {})
 {
     files.insert(HostPaths::EventLog, TcgTestData::log(events));
@@ -62,7 +58,6 @@ QList<TcgTestData::Event> grubBoot(const QByteArray &shimAuthority, const QByteA
     };
 }
 
-// A working Intel IOMMU with two translated groups.
 Files withIommu(Files files)
 {
     files.insert(HostPaths::CpuInfo, "processor\t: 0\nvendor_id\t: GenuineIntel\n");
@@ -92,7 +87,6 @@ private:
         return CheckRunner::run(HostAccess(HostAccess::Transport::Direct, {}, root.path()), createAllChecks(), elevate);
     }
 
-    // Runs the checks on the current row's files and compares one check or sub-check.
     static void verify(bool elevate)
     {
         QFETCH(QString, check);
@@ -381,7 +375,6 @@ private Q_SLOTS:
 
     void evaluate() { verify(false); }
 
-    // Checks that read the TPM event log, with admin access granted.
     void evaluateElevated_data()
     {
         using namespace TcgEventLog;
@@ -537,7 +530,6 @@ private Q_SLOTS:
     }
     void evaluateElevated() { verify(true); }
 
-    // A sub-check whose precondition failed is left out, not failed again.
     void dependentSubChecks_data()
     {
         QTest::addColumn<QString>("check");

@@ -14,7 +14,6 @@ const QByteArray StartupLocalitySignature("StartupLocality\0", 16);
 // Far more than any TPM has. Keeps a corrupt count from walking off with the parser.
 constexpr quint32 MaxAlgorithms = 16;
 
-// Bounds-checked little-endian reader.
 class Reader
 {
 public:

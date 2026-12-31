@@ -27,10 +27,8 @@
 
 using namespace Qt::StringLiterals;
 
-// The part of a row above its sub-checks. While the row can expand, a click anywhere on it
-// toggles them, and it shows a hover like an item view's. The hover fades in and out. Only the
-// mouse or touchpad hovers: Qt also moves the pointer to where a finger taps, and leaves it there.
-// Tab reaches every row, and Space or Enter toggles one that can expand.
+// Only the mouse or touchpad hovers: Qt also moves the pointer to where a finger taps, and leaves it
+// there.
 class CheckRowHeader : public QWidget
 {
     Q_OBJECT
@@ -135,7 +133,6 @@ protected:
             painter.setBrush(Qt::NoBrush);
             painter.drawRoundedRect(QRectF(rect()).adjusted(2.5, 1.5, -2.5, -1.5), 4.5, 4.5);
         } else {
-            // The style's own, as its item views draw it.
             QStyleOptionFocusRect frame;
             frame.initFrom(this);
             frame.rect = rect().adjusted(1, 1, -1, -1);
@@ -208,8 +205,6 @@ namespace
 {
 constexpr int Spacing = 8;
 
-// A row for screen readers: a list item named for its title, status and detail, which can be
-// expanded when it has sub-checks.
 class AccessibleHeader : public QAccessibleWidget
 {
 public:
@@ -273,7 +268,6 @@ QLabel *secondaryLabel(QWidget *parent)
     return label;
 }
 
-// `icon` turned clockwise, for the arrow while it turns.
 QIcon turned(const QIcon &icon, int size, qreal scale, qreal degrees)
 {
     QPixmap pixmap(QSize(size, size) * scale);

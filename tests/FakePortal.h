@@ -77,7 +77,6 @@ inline const QDBusArgument &operator>>(const QDBusArgument &argument, PortalRepl
     return argument;
 }
 
-// Stand-in for the settings portal.
 class FakePortal : public QObject, protected QDBusContext
 {
     Q_OBJECT
@@ -133,7 +132,7 @@ private:
     }
 };
 
-// Runs a FakePortal on its own connection and thread, because the app may block on its call to it.
+// On its own connection and thread, because the app may block on its call to it.
 class FakePortalService
 {
 public:
@@ -176,7 +175,6 @@ public:
         m_thread.wait();
     }
 
-    // What ReadAll returns from now on.
     void set(const QString &group, const QString &key, const QVariant &value)
     {
         QMetaObject::invokeMethod(
@@ -187,7 +185,6 @@ public:
             Qt::BlockingQueuedConnection);
     }
 
-    // Replaces everything the first backend's ReadAll returns.
     void setSettings(const PortalSettings &settings)
     {
         QMetaObject::invokeMethod(
@@ -198,7 +195,6 @@ public:
             Qt::BlockingQueuedConnection);
     }
 
-    // What the second backend's ReadAll returns from now on.
     void setOtherBackend(const PortalSettings &settings)
     {
         QMetaObject::invokeMethod(
@@ -209,7 +205,6 @@ public:
             Qt::BlockingQueuedConnection);
     }
 
-    // The first backend's settings that its ReadAll leaves out, from now on.
     void setUnlisted(const PortalSettings &settings)
     {
         QMetaObject::invokeMethod(
@@ -230,7 +225,7 @@ public:
             Qt::BlockingQueuedConnection);
     }
 
-    // Sends SettingChanged, without changing what ReadAll returns.
+    // Doesn't change what ReadAll returns.
     bool emitChanged(const QString &group, const QString &key, const QVariant &value)
     {
         QDBusMessage signal = QDBusMessage::createSignal(Path, Interface, QStringLiteral("SettingChanged"));
@@ -238,7 +233,6 @@ public:
         return m_bus->send(signal);
     }
 
-    // set() and emitChanged(), as when the user changes the setting.
     bool change(const QString &group, const QString &key, const QVariant &value)
     {
         set(group, key, value);

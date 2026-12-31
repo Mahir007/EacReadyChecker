@@ -16,8 +16,8 @@ namespace
 // Documentation/admin-guide/tainted-kernels.rst
 constexpr int TaintUnsignedModule = 13; // 'E'
 
-// "name (flags)" for each loaded module that tainted the kernel. /proc/modules ends such a line
-// with its taint letters in parentheses, plus '+' or '-' while it loads or unloads.
+// /proc/modules ends the line of a module that tainted the kernel with its taint letters in
+// parentheses, plus '+' or '-' while it loads or unloads.
 QStringList taintedModules(const QByteArray &modules)
 {
     QStringList tainted;
@@ -187,7 +187,6 @@ CheckResult KernelSigningCheck::evaluate(const HostSnapshot &snapshot) const
     };
     result.raw.insert(u"bootAuthorities"_s, authorities);
     result.raw.insert(u"mokList"_s, moks);
-    // Only the modules that tainted the kernel, not the whole list.
     if (snapshot.file(HostPaths::Modules).ok()) {
         result.raw.insert(HostPaths::Modules, modules);
     }

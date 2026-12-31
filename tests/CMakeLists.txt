@@ -29,8 +29,7 @@ eacheck_add_test(tst_windowdecoration eacheck_app)
 eacheck_add_test(tst_iconwidget eacheck_app)
 set_tests_properties(tst_iconwidget PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen:configfile=${CMAKE_CURRENT_SOURCE_DIR}/data/two-screens.json")
 
-# Tests with a stand-in settings portal. They run on a private session bus when they can, since a
-# real portal would hold the stand-in's name.
+# A real portal would hold the stand-in's name, so these run on a private session bus when they can.
 find_program(DBUS_RUN_SESSION dbus-run-session)
 foreach(test tst_colorscheme tst_motion)
     add_executable(${test} ${test}.cpp FakePortal.h)
@@ -43,7 +42,6 @@ foreach(test tst_colorscheme tst_motion)
     set_tests_properties(${test} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 endforeach()
 
-# The release notes script, which the release workflow runs. It needs Python 3.9 and git.
 find_package(Python3 3.9 COMPONENTS Interpreter)
 find_package(Git)
 if(Python3_Interpreter_FOUND AND GIT_FOUND)

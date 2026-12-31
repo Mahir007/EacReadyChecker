@@ -11,7 +11,6 @@ using namespace Qt::StringLiterals;
 
 namespace
 {
-// Passes if a file reads "1". Optionally needs admin to read a second file.
 class FakeCheck : public Check
 {
 public:

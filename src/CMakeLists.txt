@@ -1,4 +1,4 @@
-# Core logic: host access, checks, reports. No widgets, so the CLI and tests can use it headless.
+# No widgets, so the CLI and tests can use it headless.
 add_library(eacheck_core STATIC
     core/AppInfo.cpp
     core/Certificate.cpp
@@ -39,7 +39,7 @@ qt_add_resources(eacheck_core "data"
     FILES data/well-known-keys.json
 )
 
-# Widgets, split out so tests can drive the window offscreen.
+# Split out so tests can drive the window offscreen.
 add_library(eacheck_app STATIC
     app/CheckRow.cpp
     app/ColorScheme.cpp

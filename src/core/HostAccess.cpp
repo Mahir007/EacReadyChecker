@@ -12,8 +12,8 @@ using namespace Qt::StringLiterals;
 namespace
 {
 
-// Run as `sh -s -- <sysroot> <request>...` with this script on stdin.
-// Arguments: <sysroot> <request>...   where each request is "r:<pattern>" or "l:<pattern>".
+// Run as `sh -s -- <sysroot> <request>...` with this script on stdin. Each request is
+// "r:<pattern>" or "l:<pattern>".
 // Output, one line per entry: <request index> TAB <status> TAB <path> TAB <base64 data>
 // Paths in /sys and /proc never contain tabs or newlines, and base64 has neither.
 // Needs only POSIX sh and base64 (coreutils, uutils or busybox).

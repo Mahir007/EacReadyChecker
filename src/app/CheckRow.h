@@ -15,9 +15,6 @@ class QToolButton;
 class QVBoxLayout;
 class Revealer;
 
-// One requirement: status icon, title and, when it adds something, a detail line. Rows with
-// sub-checks expand to show them, by clicking the row or its arrow, or with Space or Enter. While
-// they're shown, a detail that one of them has is shown with that sub-check instead.
 class CheckRow : public QWidget
 {
     Q_OBJECT
@@ -27,11 +24,9 @@ public:
 
     void setPending();
     void setResult(const CheckResult &result);
-    // The part above the sub-checks, which Tab reaches.
     QWidget *header() const;
 
 Q_SIGNALS:
-    // The row's sub-checks were shown or hidden, so the list around it needs laying out again.
     void heightChanged();
 
 protected:

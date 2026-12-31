@@ -61,7 +61,6 @@ QWidget *separator(QWidget *parent)
     return new Separator(parent);
 }
 
-// A button with an arrow beside it that opens its menu. Down opens it from the keyboard too.
 class SplitButton : public QToolButton
 {
 public:
@@ -244,7 +243,6 @@ void MainWindow::createMenuBar()
     m_menuBar->hide();
 
     QMenu *file = m_menuBar->addMenu(u"&File"_s);
-    // F5 runs the checks again, with admin access once it's been granted.
     m_runAgainAction = file->addAction(u"Run &Again"_s, this, [this] {
         runChecks(m_report.privilegedState == PrivilegedState::Granted);
     });

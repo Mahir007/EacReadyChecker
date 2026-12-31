@@ -17,7 +17,6 @@ inline std::optional<QByteArray> data(const QByteArray &file)
     return file.mid(4);
 }
 
-// Single-byte boolean variables such as SecureBoot and SetupMode.
 inline std::optional<quint8> byteValue(const QByteArray &file)
 {
     const auto d = data(file);
@@ -27,8 +26,7 @@ inline std::optional<quint8> byteValue(const QByteArray &file)
     return quint8(d->at(0));
 }
 
-// The variable's name from its efivarfs path: "MokListRT1" from
-// /sys/firmware/efi/efivars/MokListRT1-605dab50-e046-4300-abb6-3dd810dd8b23.
+// "MokListRT1" from /sys/firmware/efi/efivars/MokListRT1-605dab50-e046-4300-abb6-3dd810dd8b23.
 inline QString nameFromPath(const QString &path)
 {
     return path.section(u'/', -1).section(u'-', 0, 0);
