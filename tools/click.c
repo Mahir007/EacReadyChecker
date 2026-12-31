@@ -1,11 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Clicks the left button at a point on the screen, then moves the pointer away to another point.
-// Used by take-screenshots.sh, which builds it with the client code wayland-scanner makes from
-// Plasma's fake-input.xml.
-//
-//   click <x> <y> <away-x> <away-y>
-//
 // KWin adds a pointer device for each fake-input client, and the seat only offers a pointer while
 // one exists. Apps bind it after a round trip, so each step waits for them. Leaving the window
 // happens before the program disconnects, or the app never sees the pointer leave and keeps its

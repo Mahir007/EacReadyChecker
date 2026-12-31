@@ -1,23 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-# Builds the AppImage: the app with Qt from qt.io, which runs on glibc 2.34 or later. Build it on
-# AlmaLinux 9, so the app needs no newer glibc or libstdc++ than that Qt does. build-in-container.sh
-# runs it there, as CI does.
-#
-#   packaging/appimage/build-appimage.sh <qt-prefix> <output-dir>
-#
-# <qt-prefix> is a qt.io Qt with qtbase, qtwayland, qtsvg and icu, such as ~/qt/6.11.3/gcc_64.
-# VERSION is the version to stamp (default 0.0.0-dev), and BUILD_TYPE the build profile: Release
-# (the default) or Debug, which keeps the debug info. SOURCE_DATE_EPOCH defaults to the commit's
-# time, so the same commit and Qt give the same file. BUILD_DIR defaults to build-appimage in the
-# checkout, and CACHE_DIR, where the AppImage tools are downloaded, to ~/.cache/eacheck-appimage.
-# METAINFO_RELEASES is a file from packaging/metainfo-releases.py, for a build without git.
-# Needs cmake, ninja, a C++20 compiler, curl, objdump, patchelf and file.
 
 set -euo pipefail
 
-# The AppImage runtime and appimagetool, at fixed releases.
 runtime_url=https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
 runtime_sha256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 appimagetool_url=https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage

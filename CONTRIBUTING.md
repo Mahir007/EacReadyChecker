@@ -115,10 +115,22 @@ packaging/appimage/build-in-container.sh ~/qt/6.11.3/gcc_64 dist
 ./dist/eac-ready-checker-0.0.0-dev-x86_64.AppImage
 ```
 
-The same commit gives the same file. `VERSION` sets the version it reports, and `BUILD_TYPE=Debug`
-uses the fast build type instead of `Release`. A release version such as `1.2.0` also gets a
-`.zsync` file and update information that points at the latest GitHub release. Pre-releases and
-dev builds don't, because the latest release can be older than them.
+The same commit gives the same file. A release version such as `1.2.0` also gets a `.zsync` file and
+update information that points at the latest GitHub release. Pre-releases and dev builds don't,
+because the latest release can be older than them.
+
+| Variable | Effect |
+| --- | --- |
+| `VERSION` | The version it reports, `0.0.0-dev` by default. |
+| `BUILD_TYPE` | `Release` by default. `Debug` is the fast build type and keeps the debug info. |
+| `SOURCE_DATE_EPOCH` | The files' time, the commit's by default. |
+| `CACHE_DIR` | Where the AppImage tools are downloaded, `~/.cache/eacheck-appimage` by default. |
+| `PACKAGE_CACHE`, `CCACHE_DIR` | Folders for dnf's downloads and for ccache. Without them, neither is kept. |
+
+`build-in-container.sh` runs `build-appimage.sh` in the container. To run that one without a
+container, install CMake, Ninja, a C++20 compiler, curl, objdump, patchelf and file. It builds in
+`build-appimage`, or in `BUILD_DIR`, and the app then needs at least the glibc and libstdc++ of the
+system it was built on.
 
 ## Tests
 
@@ -217,10 +229,21 @@ tools/take-screenshots.sh build
 
 The script runs the window on fixtures in a headless KWin Wayland session. The metainfo's are taken
 with Plasma's default settings, as Flathub asks, and the README's with the Darkly style and window
-decoration and the Breeze Chameleon icons. The script needs no desktop or GPU, but KWin needs a DRM
-render node; without a GPU, the vgem kernel module provides one. The script lists what it needs at
-the top. The metainfo links to the images at a commit, so after committing new ones, update that
-commit in its screenshot URLs.
+decoration and the Breeze Chameleon icons. The metainfo links to the images at a commit, so after
+committing new ones, update that commit in its screenshot URLs.
+
+The script needs:
+
+- KWin 6.6 or later, and read and write access to a DRM render node, which it draws on with Mesa's
+  software OpenGL. Without a GPU, the vgem kernel module provides one.
+- Breeze, Plasma's Qt integration and Noto fonts.
+- [Darkly](https://github.com/Bali10050/Darkly), with its `Darkly.colors` in
+  `/usr/share/color-schemes`.
+- The `Breeze Chameleon Light` and `Breeze Chameleon Dark` folders of
+  [Breeze Chameleon](https://github.com/L4ki/Breeze-Chameleon-Icons) in `/usr/share/icons`.
+- plasma-wayland-protocols, `wayland-scanner`, `dbus-run-session`, a C and a C++ compiler, and Qt's
+  D-Bus development files.
+- optipng, optionally, to make the images smaller.
 
 ## CI and releases
 

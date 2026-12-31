@@ -1,14 +1,5 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-# Runs build-appimage.sh in an AlmaLinux 9 container with podman or docker, as CI does.
-#
-#   packaging/appimage/build-in-container.sh <qt-prefix> <output-dir>
-#
-# VERSION, BUILD_TYPE and SOURCE_DATE_EPOCH are passed on, and so is CACHE_DIR, mounted into the
-# container.
-# The container has no git, so the metainfo's releases are made here from the tags.
-# PACKAGE_CACHE and CCACHE_DIR, if set, are folders for dnf's downloads and for ccache.
 
 set -euo pipefail
 
@@ -23,6 +14,7 @@ src=$(cd "$(dirname "$0")/../.." && pwd)
 cache=${CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/eacheck-appimage}
 mkdir -p "$cache"
 engine=$(command -v podman || command -v docker)
+# The container has no git, so the metainfo's releases are made here from the tags.
 releases=$(mktemp)
 trap 'rm -f "$releases"' EXIT
 python3 "$src/packaging/metainfo-releases.py" "${VERSION:-0.0.0-dev}" >"$releases"
@@ -46,8 +38,8 @@ if [ -n "${CCACHE_DIR:-}" ]; then
 fi
 
 # The Qt private header check needs fontconfig-devel. patchelf and ccache are in EPEL. lld is the
-# fast profile's linker, as GCC 11 can't use mold. Downloaded
-# packages are kept for PACKAGE_CACHE, less the versions that are no longer installed.
+# fast profile's linker, as GCC 11 can't use mold. Downloaded packages are kept for PACKAGE_CACHE,
+# less the versions that are no longer installed.
 # shellcheck disable=SC2016 # the script expands its variables in the container
 "$engine" run --rm "${options[@]}" docker.io/library/almalinux:9 bash -c '
     set -e

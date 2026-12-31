@@ -1,29 +1,11 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-# Takes the screenshots in docs/screenshots. Each one runs the app on a fixture in its own headless
-# KWin Wayland session, and KWin saves the window with its title bar and shadow. The metainfo's use
-# Plasma's default settings, as Flathub asks. The README's, in docs/screenshots/readme, use the
-# Darkly application style and window decoration and the Breeze Chameleon icons.
-#
-#   tools/take-screenshots.sh <build-dir> [<output-dir>]
-#
-# Needs KWin 6.6 or later, Breeze, Darkly (github.com/Bali10050/Darkly) installed with its
-# Darkly.colors in /usr/share/color-schemes, the "Breeze Chameleon Light" and "Breeze Chameleon
-# Dark" folders of github.com/L4ki/Breeze-Chameleon-Icons in /usr/share/icons, Plasma's Qt
-# integration, Noto fonts, plasma-wayland-protocols, wayland-scanner, dbus-run-session, a C
-# compiler, g++ and Qt's D-Bus development files. optipng is used if installed.
-#
-# KWin draws with Mesa's software OpenGL, which needs read and write access to a DRM render node.
-# Without a GPU, the vgem kernel module provides one. KWin only rounds a window's bottom corners
-# when it composites with OpenGL.
 
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
 
-# Where the window's contents start on the screen, and the screen's size.
 left=100 top=100
 width=1600 height=1200
 
@@ -84,6 +66,7 @@ EOF
         busctl --user status org.kde.KWin.ScreenShot2 >/dev/null 2>&1 && break
         sleep 0.2
     done
+    # Without OpenGL, KWin doesn't round a window's bottom corners.
     if ! grep -q 'OpenGL' <(busctl --user call org.kde.KWin /KWin org.kde.KWin supportInformation); then
         echo "KWin isn't compositing with OpenGL; check access to /dev/dri/renderD*" >&2
         exit 1

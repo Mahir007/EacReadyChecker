@@ -1,16 +1,5 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-#
-# Copies the host files EACheck reads into a fixture tree, so a machine's state can be turned into
-# a test (tests/fixtures/<name>/) or attached to a bug report.
-#
-#   tools/capture-fixture.sh <output-dir> [--with-event-log]
-#
-# --with-event-log also copies the TPM event log, which needs root (asks via sudo).
-# Nothing here is secret, but /proc/cmdline shows your root device/UUID, so look the tree over
-# before sharing it. Keep the path list in sync with the checks' requests (src/checks/).
-#
-# For tests, EACHECK_CAPTURE_ROOT reads from a sysroot instead of /.
 
 set -eu
 
@@ -21,11 +10,11 @@ fi
 out=$1
 event_log=0
 [ "${2-}" = --with-event-log ] && event_log=1
+# tst_fixtures sets it to a sysroot, to read that instead of /.
 src=${EACHECK_CAPTURE_ROOT:-}
 
 mkdir -p "$out"
 
-# copy <pattern>: copies matching files; recreates matching directories (empty).
 copy() {
     for p in $src$1; do
         [ -e "$p" ] || continue

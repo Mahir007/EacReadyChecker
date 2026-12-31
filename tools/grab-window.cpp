@@ -1,10 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// Saves the active window, with its title bar and shadow, through KWin's ScreenShot2 interface.
-// Used by take-screenshots.sh, which builds it.
-//
-//   grab-window <out.png>
-//
 // KWin only answers apps it trusts unless it runs with KWIN_SCREENSHOT_NO_PERMISSION_CHECKS=1.
 
 #include <QDBusInterface>
